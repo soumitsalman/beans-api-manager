@@ -287,3 +287,23 @@ func TestSearchRouterExclusiveDBDispatch(t *testing.T) {
 	require.Equal(t, 500, recorder.Code)
 	require.Equal(t, 1, calls)
 }
+
+func TestJinaResultBlankMetadata(t *testing.T) {
+	result := (&search.JinaResult{
+		URL:   "https://example.com/story",
+		Title: "Story",
+		Metadata: map[string]any{
+			"og:image":     " , ",
+			"author":       "",
+			"lang":         "en, fr",
+			"type":         "article",
+			"og:site_name": "   ",
+		},
+	}).ToSearchResult()
+	require.Equal(t, "https://example.com/story", result.URL)
+	require.Empty(t, result.Image)
+	require.Empty(t, result.Author)
+	require.Equal(t, "en", result.Language)
+	require.Equal(t, "article", result.Kind)
+	require.Empty(t, result.SiteName)
+}

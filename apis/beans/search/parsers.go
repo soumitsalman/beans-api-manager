@@ -41,7 +41,9 @@ func parseCommaSeparatedValues(value string) []string {
 func firstString(value any) string {
 	switch v := value.(type) {
 	case string:
-		return parseCommaSeparatedValues(v)[0]
+		if items := parseCommaSeparatedValues(v); len(items) > 0 {
+			return items[0]
+		}
 	case []string:
 		if len(v) > 0 {
 			return v[0]
