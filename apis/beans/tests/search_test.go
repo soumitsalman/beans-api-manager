@@ -31,35 +31,66 @@ func (client *fakeSearchClient) Search(ctx context.Context, params search.Search
 	return client.call(ctx, params)
 }
 
-func TestSearchSelectorPreservesProviderBatches(t *testing.T) {
+func TestSearchMergesUniqueResults(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
-		sizes    []int
+		batches  [][]string
+		fail     []bool
 		limit    int
-		selected int
+		want     []string
 		attempts int
 	}{
-		{"first full", []int{2, 3, 3}, 2, 0, 1},
-		{"fallback fills", []int{1, 2, 3}, 2, 1, 2},
-		{"largest partial", []int{1, 3, 2}, 5, 1, 3},
-		{"earlier tie", []int{2, 2, 1}, 5, 0, 3},
-		{"cap overshoot", []int{4, 1}, 2, 0, 1},
-		{"skip error", []int{-1, 2}, 2, 1, 2},
+		{
+			name:     "first provider fills",
+			batches:  [][]string{{"https://a.example/1", "https://a.example/2"}, {"https://b.example/1"}},
+			limit:    2,
+			want:     []string{"https://a.example/1", "https://a.example/2"},
+			attempts: 1,
+		},
+		{
+			name:     "merge unique from next",
+			batches:  [][]string{{"https://a.example/1"}, {"https://b.example/1", "https://b.example/2"}, {"https://c.example/1"}},
+			limit:    2,
+			want:     []string{"https://a.example/1", "https://b.example/1"},
+			attempts: 2,
+		},
+		{
+			name:     "duplicates ignored",
+			batches:  [][]string{{"https://a.example/1", "https://a.example/1"}, {"https://a.example/1", "https://b.example/1"}, {"https://c.example/1"}},
+			limit:    3,
+			want:     []string{"https://a.example/1", "https://b.example/1", "https://c.example/1"},
+			attempts: 3,
+		},
+		{
+			name:     "skip error then merge",
+			batches:  [][]string{nil, {"https://b.example/1"}, {"https://c.example/1"}},
+			fail:     []bool{true, false, false},
+			limit:    2,
+			want:     []string{"https://b.example/1", "https://c.example/1"},
+			attempts: 3,
+		},
+		{
+			name:     "partial when short",
+			batches:  [][]string{{"https://a.example/1"}, {"https://a.example/1", "https://b.example/1"}},
+			limit:    5,
+			want:     []string{"https://a.example/1", "https://b.example/1"},
+			attempts: 2,
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
-			clients := make([]search.SearchClient, 0, len(tc.sizes))
-			for index, count := range tc.sizes {
-				index, count := index, count
+			clients := make([]search.SearchClient, 0, len(tc.batches))
+			for index, urls := range tc.batches {
+				index, urls := index, urls
 				clients = append(clients, &fakeSearchClient{name: tc.name, call: func(_ context.Context, params search.SearchParams) ([]search.SearchResult, error) {
 					calls++
 					require.Equal(t, tc.limit, params.Limit)
-					if count < 0 {
+					if index < len(tc.fail) && tc.fail[index] {
 						return nil, errors.New("fake failure")
 					}
-					results := make([]search.SearchResult, count)
-					for i := range results {
-						results[i] = search.SearchResult{URL: "https://example.com", Title: string(rune('A' + index))}
+					results := make([]search.SearchResult, len(urls))
+					for i, item_url := range urls {
+						results[i] = search.SearchResult{URL: item_url}
 					}
 					return results, nil
 				}})
@@ -67,8 +98,11 @@ func TestSearchSelectorPreservesProviderBatches(t *testing.T) {
 			engine := testSearchEngine(clients, nil)
 			results, err := engine.Search(context.Background(), search.SearchParams{Query: "topic", Limit: tc.limit})
 			require.NoError(t, err)
-			require.Len(t, results, min(tc.sizes[tc.selected], tc.limit))
-			require.Equal(t, string(rune('A'+tc.selected)), results[0].Title)
+			got := make([]string, len(results))
+			for i, item := range results {
+				got[i] = item.URL
+			}
+			require.Equal(t, tc.want, got)
 			require.Equal(t, tc.attempts, calls)
 			require.NoError(t, engine.Close())
 		})
