@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Proposed positioning; current product direction supplied by the owner |
+| Status | target; Proposed positioning; current product direction supplied by the owner |
 | Authority | Internal strategy and messaging brief; not an API contract or implementation authorization |
 | Audience | Product, engineering, developer relations, and marketing |
 | Last verified | 2026-12-10 |

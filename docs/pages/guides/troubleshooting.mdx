@@ -12,7 +12,7 @@ Use this table after a failed or surprising call. Shared contract detail lives i
 | HTTP `400` malformed UUID or cursor | Path or `cursor` is not a valid token | Copy IDs and `next_cursor` exactly; restart paging if the token is stale | No | [Pagination](/guides/api-conventions) |
 | HTTP `404` | Detail ID does not exist | Treat as missing resource, not an empty search | No | Confirm the ID from a collection response |
 | HTTP `200` with `data: []` | Query matched nothing | Broaden filters or dates; this is success | n/a | Product search docs |
-| HTTP `429` | User rate (100/min) or monthly quota (50,000) | Back off; wait for the next minute or month | Yes, after delay | [Pricing](/guides/pricing-limits) |
+| HTTP `429` | Your suite tier’s rate limit or monthly quota | Back off; wait for the next minute or month | Yes, after delay | [Pricing](/guides/pricing-limits) |
 | HTTP `5xx` | Temporary service failure | Bounded exponential backoff with jitter | Yes | Hit `/health` without a key, then retry |
 | Health check fails | Product gateway or service unavailable | Wait and retry health; do not send a key | Yes | `/beans/health` or `/espresso/health` |
 | HTTP `400` | Unsupported `response_type` | Use JSON | No | Espresso `response_type=json` |

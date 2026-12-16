@@ -12,10 +12,9 @@ import (
 )
 
 // articleFilters contains the non-query, non-identity Article filters
-// shared by B01, B03, B05, and B06. content_type is request-filterable except post,
-// which is the only response-only type.
+// shared by B01, B03, B05, and B06. content_type accepts the supported selectors.
 type articleFilters struct {
-	ContentType       string      `form:"content_type" binding:"omitempty,oneof=blog budget_document contract court_opinion earnings_report enacted_law enforcement_action financial_report government_report hearing job lawsuit legislative_bill legislative_proposal legislative_record news official_statement podcast press_release procurement_notice regulation research_paper rulemaking_notice sec_filing site technical_documentation whitepaper"`
+	ContentType       string      `form:"content_type" binding:"omitempty,oneof=announcement blog documentation event_information financial_report government_report job legal_case legislation_and_regulation news offering podcast procurement repository research sec_filing"`
 	Sources           []uuid.UUID `form:"sources,parser=encoding.TextUnmarshaler" collection_format:"csv" binding:"max=100"`
 	ExcludeSources    []uuid.UUID `form:"exclude_sources,parser=encoding.TextUnmarshaler" collection_format:"csv" binding:"max=100"`
 	Domains           []string    `form:"domains" collection_format:"csv" binding:"max=100"`
@@ -28,7 +27,7 @@ type articleFilters struct {
 	Entities          []string    `form:"entities" collection_format:"csv" binding:"max=100"`
 	Regions           []string    `form:"regions" collection_format:"csv" binding:"max=100"`
 	FullContent       bool        `form:"full_content,default=false"`
-	Languages         []string    `form:"languages" collection_format:"csv" binding:"max=100" example:"en,es"`
+	Language          string      `form:"language" binding:"max=100" example:"en"`
 }
 
 type vectorFilters struct {
@@ -154,7 +153,7 @@ type Trend struct {
 type ArticleDocument struct {
 	ID      uuid.UUID `json:"id" swaggertype:"string" format:"uuid"`
 	URL     string    `json:"url"`
-	Kind    string    `json:"content_type" enums:"blog,budget_document,contract,court_opinion,earnings_report,enacted_law,enforcement_action,financial_report,government_report,hearing,job,lawsuit,legislative_bill,legislative_proposal,legislative_record,news,official_statement,podcast,post,press_release,procurement_notice,regulation,research_paper,rulemaking_notice,sec_filing,site,technical_documentation,whitepaper"`
+	Kind    string    `json:"content_type" enums:"announcement,audio,blog,budget_document,contract,court_opinion,documentation,earnings_report,enacted_law,enforcement_action,event_information,financial_report,government_report,hearing,job,lawsuit,legal_case,legislation_and_regulation,legislative_bill,legislative_proposal,legislative_record,news,offering,official_statement,podcast,post,press_release,procurement,procurement_notice,regulation,repository,research,research_paper,rulemaking_notice,sec_filing,site,technical_documentation,whitepaper"`
 	Created time.Time `json:"published_at" swaggertype:"string" format:"date-time"`
 	Author  *string   `json:"author"`
 	// Image is the Article image URL; null when unavailable.
@@ -383,7 +382,7 @@ type CountGroupResponse struct {
 // @Param q query string false "Optional fuzzy semantic query; matches meaning, not exact keywords. For specific filtering, combine tags, entities, and regions. score_threshold is optional and recommended for better precision." maxlength(2048)
 // @Param from query string false "Inclusive UTC publication-date lower bound, YYYY-MM-DD. No to parameter: latest and trending are continuously updating feeds." format(date)
 // @Param score_threshold query number false "Optional semantic relevance threshold; recommended with q for better precision." minimum(0) maximum(0.999)
-// @Param content_type query string false "Filterable Article type." Enums(blog,budget_document,contract,court_opinion,earnings_report,enacted_law,enforcement_action,financial_report,government_report,hearing,job,lawsuit,legislative_bill,legislative_proposal,legislative_record,news,official_statement,podcast,press_release,procurement_notice,regulation,research_paper,rulemaking_notice,sec_filing,site,technical_documentation,whitepaper)
+// @Param content_type query string false "Filter by one supported content type. Omit to leave content type unrestricted." Enums(announcement,blog,documentation,event_information,financial_report,government_report,job,legal_case,legislation_and_regulation,news,offering,podcast,procurement,repository,research,sec_filing)
 // @Param sources query []string false "Source UUIDs to include (CSV)." collectionFormat(csv)
 // @Param exclude_sources query []string false "Source UUIDs to exclude (CSV)." collectionFormat(csv)
 // @Param domains query []string false "Source domains to include (CSV)." collectionFormat(csv)
@@ -395,7 +394,7 @@ type CountGroupResponse struct {
 // @Param entities query []string false "Entity values (CSV)." collectionFormat(csv)
 // @Param sentiments query []string false "Sentiment values (CSV)." collectionFormat(csv)
 // @Param tags query []string false "Normalized tag terms (CSV)." collectionFormat(csv)
-// @Param languages query []string false "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code." collectionFormat(csv)
+// @Param language query string false "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value." example(en)
 // @Param full_content query bool false "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy." default(false)
 // @Param limit query int false "Maximum records per page. Default 20, max 100." default(20) minimum(1) maximum(100)
 // @Param cursor query string false "Opaque continuation token from pagination.next_cursor. Send it unchanged."
@@ -428,7 +427,7 @@ func (r *Configuration) getLatestArticles(c *gin.Context) {
 // @Param q query string false "Optional fuzzy semantic query; matches meaning, not exact keywords. For specific filtering, combine tags, entities, and regions. score_threshold is optional and recommended for better precision." maxlength(2048)
 // @Param from query string false "Inclusive UTC publication-date lower bound, YYYY-MM-DD. No to parameter: latest and trending are continuously updating feeds." format(date)
 // @Param score_threshold query number false "Optional semantic relevance threshold; recommended with q for better precision." minimum(0) maximum(0.999)
-// @Param content_type query string false "Filterable Article type." Enums(blog,budget_document,contract,court_opinion,earnings_report,enacted_law,enforcement_action,financial_report,government_report,hearing,job,lawsuit,legislative_bill,legislative_proposal,legislative_record,news,official_statement,podcast,press_release,procurement_notice,regulation,research_paper,rulemaking_notice,sec_filing,site,technical_documentation,whitepaper)
+// @Param content_type query string false "Filter by one supported content type. Omit to leave content type unrestricted." Enums(announcement,blog,documentation,event_information,financial_report,government_report,job,legal_case,legislation_and_regulation,news,offering,podcast,procurement,repository,research,sec_filing)
 // @Param sources query []string false "Source UUIDs to include (CSV)." collectionFormat(csv)
 // @Param exclude_sources query []string false "Source UUIDs to exclude (CSV)." collectionFormat(csv)
 // @Param domains query []string false "Source domains to include (CSV)." collectionFormat(csv)
@@ -440,7 +439,7 @@ func (r *Configuration) getLatestArticles(c *gin.Context) {
 // @Param entities query []string false "Entity values (CSV)." collectionFormat(csv)
 // @Param sentiments query []string false "Sentiment values (CSV)." collectionFormat(csv)
 // @Param tags query []string false "Normalized tag terms (CSV)." collectionFormat(csv)
-// @Param languages query []string false "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code." collectionFormat(csv)
+// @Param language query string false "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value." example(en)
 // @Param full_content query bool false "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy." default(false)
 // @Param limit query int false "Maximum records per page. Default 20, max 100." default(20) minimum(1) maximum(100)
 // @Param cursor query string false "Opaque continuation token from pagination.next_cursor. Send it unchanged."
@@ -488,7 +487,7 @@ func (r *Configuration) getTrendingArticles(c *gin.Context) {
 // @Param entities query []string false "Entity values (CSV)." collectionFormat(csv)
 // @Param sentiments query []string false "Sentiment values (CSV)." collectionFormat(csv)
 // @Param tags query []string false "Normalized tag terms (CSV)." collectionFormat(csv)
-// @Param languages query []string false "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code." collectionFormat(csv)
+// @Param language query string false "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value." example(en)
 // @Param full_content query bool false "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy." default(false)
 // @Param limit query int false "Maximum records per page. Default 20, max 100." default(20) minimum(1) maximum(100)
 // @Param cursor query string false "Opaque continuation token from pagination.next_cursor. Send it unchanged."
@@ -554,7 +553,7 @@ func (r *Configuration) getArticle(c *gin.Context) {
 // @Security BackendAPIKey
 // @Produce json
 // @Param id path string true "Article UUID." format(uuid)
-// @Param content_type query string false "Filterable Article type. post is response-only and returns 400." Enums(blog,budget_document,contract,court_opinion,earnings_report,enacted_law,enforcement_action,financial_report,government_report,hearing,job,lawsuit,legislative_bill,legislative_proposal,legislative_record,news,official_statement,podcast,press_release,procurement_notice,regulation,research_paper,rulemaking_notice,sec_filing,site,technical_documentation,whitepaper)
+// @Param content_type query string false "Filter by one supported content type. Omit to leave content type unrestricted." Enums(announcement,blog,documentation,event_information,financial_report,government_report,job,legal_case,legislation_and_regulation,news,offering,podcast,procurement,repository,research,sec_filing)
 // @Param sources query []string false "Source UUIDs to include (CSV)." collectionFormat(csv)
 // @Param exclude_sources query []string false "Source UUIDs to exclude (CSV)." collectionFormat(csv)
 // @Param domains query []string false "Source domains to include (CSV)." collectionFormat(csv)
@@ -566,7 +565,7 @@ func (r *Configuration) getArticle(c *gin.Context) {
 // @Param entities query []string false "Entity values (CSV)." collectionFormat(csv)
 // @Param sentiments query []string false "Sentiment values (CSV)." collectionFormat(csv)
 // @Param tags query []string false "Normalized tag terms (CSV)." collectionFormat(csv)
-// @Param languages query []string false "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code." collectionFormat(csv)
+// @Param language query string false "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value." example(en)
 // @Param from query string false "UTC lower timestamp bound." format(date)
 // @Param to query string false "UTC upper timestamp bound." format(date)
 // @Param full_content query bool false "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy." default(false)
@@ -635,4 +634,72 @@ func (r *Configuration) getArticleMentions(c *gin.Context) {
 		return
 	}
 	writeCollection(c, toMentionDocuments(page_out.Items), page_req.Limit, page_out.NextCursor)
+}
+
+// getLatestNews godoc
+// @Summary List latest News
+// @Description Returns Articles ordered newest first. Optional from sets the starting publication date. No to filter is supported because latest and trending are continuously updating feeds.
+// @Description Only news Articles are returned.
+// @Tags Articles
+// @Security BackendAPIKey
+// @Produce json
+// @Param q query string false "Optional fuzzy semantic query; matches meaning, not exact keywords. For specific filtering, combine tags, entities, and regions. score_threshold is optional and recommended for better precision." maxlength(2048)
+// @Param from query string false "Inclusive UTC publication-date lower bound, YYYY-MM-DD. No to parameter: latest and trending are continuously updating feeds." format(date)
+// @Param score_threshold query number false "Optional semantic relevance threshold; recommended with q for better precision." minimum(0) maximum(0.999)
+// @Param sources query []string false "Source UUIDs to include (CSV)." collectionFormat(csv)
+// @Param exclude_sources query []string false "Source UUIDs to exclude (CSV)." collectionFormat(csv)
+// @Param domains query []string false "Source domains to include (CSV)." collectionFormat(csv)
+// @Param exclude_domains query []string false "Source domains to exclude (CSV)." collectionFormat(csv)
+// @Param authors query []string false "Author text filters (CSV)." collectionFormat(csv)
+// @Param categories query []string false "Category values (CSV)." collectionFormat(csv)
+// @Param exclude_categories query []string false "Excluded category values (CSV)." collectionFormat(csv)
+// @Param regions query []string false "Region values (CSV)." collectionFormat(csv)
+// @Param entities query []string false "Entity values (CSV)." collectionFormat(csv)
+// @Param sentiments query []string false "Sentiment values (CSV)." collectionFormat(csv)
+// @Param tags query []string false "Normalized tag terms (CSV)." collectionFormat(csv)
+// @Param language query string false "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value." example(en)
+// @Param full_content query bool false "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy." default(false)
+// @Param limit query int false "Maximum records per page. Default 20, max 100." default(20) minimum(1) maximum(100)
+// @Param cursor query string false "Opaque continuation token from pagination.next_cursor. Send it unchanged."
+// @Success 200 {object} ArticleCollectionResponse
+// @Failure 400 {object} ErrorResponse "Invalid parameters"
+// @Failure 500 {object} ErrorResponse "Service unavailable"
+// @ID getLatestNews
+// @Router /news/latest [get]
+func (r *Configuration) getLatestNews(c *gin.Context) {
+	r.getLatestArticles(c)
+}
+
+// getTrendingNews godoc
+// @Summary List trending News
+// @Description Returns attention-ranked Articles with trend metrics when available. Optional from sets the starting publication date. No to filter is supported because latest and trending are continuously updating feeds.
+// @Description Only news Articles are returned.
+// @Tags Articles
+// @Security BackendAPIKey
+// @Produce json
+// @Param q query string false "Optional fuzzy semantic query; matches meaning, not exact keywords. For specific filtering, combine tags, entities, and regions. score_threshold is optional and recommended for better precision." maxlength(2048)
+// @Param from query string false "Inclusive UTC publication-date lower bound, YYYY-MM-DD. No to parameter: latest and trending are continuously updating feeds." format(date)
+// @Param score_threshold query number false "Optional semantic relevance threshold; recommended with q for better precision." minimum(0) maximum(0.999)
+// @Param sources query []string false "Source UUIDs to include (CSV)." collectionFormat(csv)
+// @Param exclude_sources query []string false "Source UUIDs to exclude (CSV)." collectionFormat(csv)
+// @Param domains query []string false "Source domains to include (CSV)." collectionFormat(csv)
+// @Param exclude_domains query []string false "Source domains to exclude (CSV)." collectionFormat(csv)
+// @Param authors query []string false "Author text filters (CSV)." collectionFormat(csv)
+// @Param categories query []string false "Category values (CSV)." collectionFormat(csv)
+// @Param exclude_categories query []string false "Excluded category values (CSV)." collectionFormat(csv)
+// @Param regions query []string false "Region values (CSV)." collectionFormat(csv)
+// @Param entities query []string false "Entity values (CSV)." collectionFormat(csv)
+// @Param sentiments query []string false "Sentiment values (CSV)." collectionFormat(csv)
+// @Param tags query []string false "Normalized tag terms (CSV)." collectionFormat(csv)
+// @Param language query string false "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value." example(en)
+// @Param full_content query bool false "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy." default(false)
+// @Param limit query int false "Maximum records per page. Default 20, max 100." default(20) minimum(1) maximum(100)
+// @Param cursor query string false "Opaque continuation token from pagination.next_cursor. Send it unchanged."
+// @Success 200 {object} ArticleCollectionResponse
+// @Failure 400 {object} ErrorResponse "Invalid parameters"
+// @Failure 500 {object} ErrorResponse "Service unavailable"
+// @ID getTrendingNews
+// @Router /news/trending [get]
+func (r *Configuration) getTrendingNews(c *gin.Context) {
+	r.getTrendingArticles(c)
 }

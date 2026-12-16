@@ -22,7 +22,9 @@ See the [search integration guide](/products/beans/search) for requests and resp
 
 ## Focus the search
 
-Use `GET /beans/articles/latest` or `/beans/articles/trending` for Article feeds. Filter supported content types such as `news`, `blog`, `press_release`, `lawsuit`, or `research_paper`, plus supported sources, tags, entities, regions, languages, and other metadata. A selector does not guarantee complete coverage of a content type or jurisdiction.
+Use `GET /beans/articles/latest` or `/beans/articles/trending` for Article feeds. Filter supported content types such as `news`, `blog`, `announcement`, `legal_case`, or `research`, plus supported sources, tags, entities, regions, a single language, and other metadata. See [content types](/products/beans/content-types) for all supported values and definitions. A selector does not guarantee complete coverage of a content type or jurisdiction.
+
+The optional `language` filter accepts one two-letter [ISO 639-1 language code](https://www.loc.gov/standards/iso639-2/php/code_list.php), such as `en` (English), `es` (Spanish), or `zh` (Chinese). Use the ISO 639-1 column in the linked table. For example, `GET /beans/articles/latest?language=en` returns Articles whose language exactly matches `en`. Omit `language` to leave language unrestricted; this parameter does not accept a CSV list.
 
 Precision depends on the controls supported by the route. Feed `q` is fuzzy semantic matching: results can match meaning without containing the exact words, and semantic matching can miss relevant material or return irrelevant results. `score_threshold` is optional, accepts values from `0` to `0.999` inclusive, and is recommended for better precision; stricter matching can omit useful results. Combine `tags`, `entities`, and `regions` for more specific filtering. Inferred labels may be imperfect.
 
@@ -54,7 +56,19 @@ curl -sS --get "https://api.cafecito.tech/beans/articles/latest" \
 | Vertical application needing external context | Search or focused feeds | Supported content types and metadata filters |
 | Scheduled briefing service or editorial product | Latest and trending | Stories and similar Articles for coverage context |
 
-REST and [MCP](/guides/mcp-ai-agents) are access methods for the Beans Search API and use one Cafecito [API key](/start/api-keys). Health is public; authenticated REST calls use `Authorization: Bearer YOUR-API-KEY`. There is no official SDK. The free tier provides 100 requests/minute and 50,000 requests/month per authenticated user; see [pricing and limits](/guides/pricing-limits).
+REST and [MCP](/guides/mcp-ai-agents) are access methods for the Beans Search API and use one Cafecito [API key](/start/api-keys). Health is public; authenticated REST calls use `Authorization: Bearer YOUR-API-KEY`. There is no official SDK. See the tier allowances below and [pricing and limits](/guides/pricing-limits).
+
+## Rate limits and monthly quotas
+
+| Tier | Requests per minute | Requests per month |
+| --- | ---: | ---: |
+| Free | 100 | 5,000 |
+| Plus | 1,000 | 50,000 |
+| Premium | 10,000 | 500,000 |
+
+Only **Free** is enabled by default for now. Plus and Premium are being rolled out on a per-customer basis. To request Plus or Premium limits, email [support@cafecito.tech](mailto:support@cafecito.tech).
+
+Limits apply per authenticated user for Beans, shared across all API keys and REST/MCP calls. Espresso has a separate tier and budget.
 
 Coverage and update timing vary. Retrieval does not grant redistribution, training, or archival rights; follow the [Third-Party Content Policy](https://cafecito.tech/docs/third-party-content-policy/). Use [Espresso](/products/espresso) for structured Events and Signals.
 

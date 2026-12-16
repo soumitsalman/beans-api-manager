@@ -80,7 +80,7 @@ Exported tools are exactly the `operationId` values listed on `/beans/mcp`. `hea
 | `getStory` | `GET /beans/stories/{id}` | What is this Story, including member-Article path metadata? |
 | `listStoryArticles` | `GET /beans/stories/{id}/articles` | Which member Articles belong to this Story? |
 
-Precision depends on each tool’s supported controls; semantic matching is imperfect. Coverage, freshness, and field availability vary by source and record. Article feed tools accept an optional `content_type` filter. Use `getLatestNews` and `getTrendingNews` for specialized news-only feeds that automatically force `content_type=news`. General search requires `q` and an explicit `limit`; content-type filtering belongs to Article feeds. See the [search guide](/products/beans/search).
+Precision depends on each tool’s supported controls; semantic matching is imperfect. Coverage, freshness, and field availability vary by source and record. Article feed tools accept an optional `content_type` filter. Use `getLatestNews` and `getTrendingNews` for specialized news-only feeds that automatically force `content_type=news`. General search requires `q` and an explicit `limit`. Its `content` field is omitted by default (`full_content=false`); pass `full_content=true` to request available source text. The field remains omitted when text is unavailable. Content-type filtering belongs to Article feeds. See the [search guide](/products/beans/search).
 
 ### Beans tool sequencing
 
@@ -132,3 +132,5 @@ Exported tools are exactly the 13 operations on `/espresso/mcp`. `healthCheck` a
 - Carry IDs exactly as returned (RFC 4122 UUIDs). Do not invent IDs.
 - Empty collections are success with `data: []`. Missing detail IDs are not found.
 - Cite Beans Article `url` for publisher reading. Cite Espresso evidence URLs for provenance.
+
+Beans and Espresso have independent [tier limits and monthly quotas](/guides/pricing-limits). All keys and REST/MCP calls for the same user share the budget within each suite.

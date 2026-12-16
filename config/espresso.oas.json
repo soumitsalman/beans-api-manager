@@ -773,7 +773,7 @@
         }
       },
       "TooManyRequests": {
-        "description": "Rate or monthly quota reached (100 requests/minute or 50,000 requests/month); retry later.",
+        "description": "Your API suite tier rate limit or monthly quota has been reached; retry after the applicable limit resets.",
         "headers": {
           "Retry-After": {
             "description": "Seconds to wait before retrying.",

@@ -1,7 +1,7 @@
 {
   "info": {
     "title": "Beans Search API",
-    "description": "Beans helps applications discover current public information, focus retrieval with supported controls, and consume structured results. Use Beans for research assistants, monitoring features, application workflows, and scheduled services. REST and MCP are access methods. News is one capability alongside broader public-information discovery. Precision depends on each route\u2019s supported controls; semantic matching is imperfect and can miss relevant material or return irrelevant results. Available fields vary by record. General search and Article feeds have different parameters and record schemas. Coverage, availability, and update timing vary; they do not imply complete coverage, source endorsement, or unrestricted content rights. Collections return {data, pagination, meta}; num_results counts the returned page, and meta.as_of is the response observation time. General search requires q and an explicit limit, returns canonical URLs without Article UUIDs, and has no continuation. Article feeds support cursor pagination. Invalid documented values return HTTP 400; undocumented parameters may be ignored. REST and MCP use Authorization: Bearer <api-key>, except public health. The free tier provides 100 requests/minute and 50,000 requests/month per authenticated user.",
+    "description": "Beans helps applications discover current public information, focus retrieval with supported controls, and consume structured results. Use Beans for research assistants, monitoring features, application workflows, and scheduled services. REST and MCP are access methods. News is one capability alongside broader public-information discovery. Precision depends on each route\u2019s supported controls; semantic matching is imperfect and can miss relevant material or return irrelevant results. Available fields vary by record. General search and Article feeds have different parameters and record schemas. Coverage, availability, and update timing vary; they do not imply complete coverage, source endorsement, or unrestricted content rights. Collections return {data, pagination, meta}; num_results counts the returned page, and meta.as_of is the response observation time. General search requires q and an explicit limit, returns canonical URLs without Article UUIDs, and has no continuation. Article feeds support cursor pagination. Invalid documented values return HTTP 400; undocumented parameters may be ignored. REST and MCP use Authorization: Bearer <api-key>, except public health. Beans tier allowances per authenticated user are Free: 100 requests/minute and 5,000 requests/month; Plus: 1,000 requests/minute and 50,000 requests/month; Premium: 10,000 requests/minute and 500,000 requests/month. All API keys and REST/MCP calls share the user’s Beans budget. Only Free is enabled by default for now. Plus and Premium are being rolled out on a per-customer basis; email support@cafecito.tech to request Plus or Premium limits. Beans and Espresso have independent tier allowances and budgets.",
     "version": "1.0",
     "contact": {
       "name": "Project Cafecito",
@@ -113,36 +113,25 @@
         "schema": {
           "type": "string",
           "enum": [
+            "announcement",
             "blog",
-            "budget_document",
-            "contract",
-            "court_opinion",
-            "earnings_report",
-            "enacted_law",
-            "enforcement_action",
+            "documentation",
+            "event_information",
             "financial_report",
             "government_report",
-            "hearing",
             "job",
-            "lawsuit",
-            "legislative_bill",
-            "legislative_proposal",
-            "legislative_record",
+            "legal_case",
+            "legislation_and_regulation",
             "news",
-            "official_statement",
+            "offering",
             "podcast",
-            "press_release",
-            "procurement_notice",
-            "regulation",
-            "research_paper",
-            "rulemaking_notice",
-            "sec_filing",
-            "site",
-            "technical_documentation",
-            "whitepaper"
+            "procurement",
+            "repository",
+            "research",
+            "sec_filing"
           ]
         },
-        "description": "Filterable Article type. `post` is response-only: `content_type=post` returns HTTP 400. The other 27 stored types remain filterable. Omit to include every stored type."
+        "description": "Filter by one supported content type. Omit to leave content type unrestricted. See [Beans content types](https://developer.cafecito.tech/products/beans/content-types) for definitions."
       },
       "sources": {
         "name": "sources",
@@ -300,19 +289,15 @@
         },
         "description": "Normalized tag terms. Every supplied term must match (CSV)."
       },
-      "languages": {
-        "name": "languages",
+      "language": {
+        "name": "language",
         "in": "query",
         "style": "form",
         "explode": false,
         "schema": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "maxItems": 100
+          "type": "string"
         },
-        "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code."
+        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value."
       },
       "from": {
         "name": "from",
@@ -548,28 +533,38 @@
           "content_type": {
             "type": "string",
             "enum": [
+              "announcement",
+              "audio",
               "blog",
               "budget_document",
               "contract",
               "court_opinion",
+              "documentation",
               "earnings_report",
               "enacted_law",
               "enforcement_action",
+              "event_information",
               "financial_report",
               "government_report",
               "hearing",
               "job",
               "lawsuit",
+              "legal_case",
+              "legislation_and_regulation",
               "legislative_bill",
               "legislative_proposal",
               "legislative_record",
               "news",
+              "offering",
               "official_statement",
               "podcast",
               "post",
               "press_release",
+              "procurement",
               "procurement_notice",
               "regulation",
+              "repository",
+              "research",
               "research_paper",
               "rulemaking_notice",
               "sec_filing",
@@ -672,28 +667,38 @@
           "content_type": {
             "type": "string",
             "enum": [
+              "announcement",
+              "audio",
               "blog",
               "budget_document",
               "contract",
               "court_opinion",
+              "documentation",
               "earnings_report",
               "enacted_law",
               "enforcement_action",
+              "event_information",
               "financial_report",
               "government_report",
               "hearing",
               "job",
               "lawsuit",
+              "legal_case",
+              "legislation_and_regulation",
               "legislative_bill",
               "legislative_proposal",
               "legislative_record",
               "news",
+              "offering",
               "official_statement",
               "podcast",
               "post",
               "press_release",
+              "procurement",
               "procurement_notice",
               "regulation",
+              "repository",
+              "research",
               "research_paper",
               "rulemaking_notice",
               "sec_filing",
@@ -1235,7 +1240,8 @@
             "type": "string"
           },
           "content": {
-            "type": "string"
+            "type": "string",
+            "description": "Available source text, included only when full_content=true and text is available."
           },
           "favicon": {
             "type": "string"
@@ -1274,8 +1280,7 @@
         "required": [
           "url",
           "title",
-          "summary",
-          "content"
+          "summary"
         ]
       },
       "SearchSource": {
@@ -1337,7 +1342,7 @@
         }
       },
       "TooManyRequests": {
-        "description": "Rate or monthly quota reached (100 requests/minute or 50,000 requests/month); retry later.",
+        "description": "Your API suite tier rate limit or monthly quota has been reached; retry after the applicable limit resets.",
         "headers": {
           "Retry-After": {
             "description": "Seconds to wait before retrying.",
@@ -1388,7 +1393,7 @@
     "/beans/search": {
       "get": {
         "summary": "Search public content",
-        "description": "General public-information search for applications. Returns one batch of URL-identified records with available text and metadata. Domain, date, language, and region support varies. Entities help express query intent. No content-type filter or cursor continuation is provided; pagination.next_cursor is always null.",
+        "description": "General public-information search for applications. Returns one batch of URL-identified records with available text and metadata. The content field is omitted by default; set full_content=true to request available source text. Domain, date, language, and region support varies. Entities help express query intent. No content-type filter or cursor continuation is provided; pagination.next_cursor is always null.",
         "tags": [
           "Search"
         ],
@@ -1482,6 +1487,15 @@
             "explode": false
           },
           {
+            "description": "Include available source text in content. Defaults to false, which omits content; content is also omitted when unavailable.",
+            "name": "full_content",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "description": "Required maximum records in this batch, 1 to 100. Send explicitly.",
             "name": "limit",
             "in": "query",
@@ -1510,7 +1524,6 @@
                           "url": "https://example.com/report",
                           "title": "Supply report",
                           "summary": "Available summary",
-                          "content": "Available source text",
                           "site_name": "Example"
                         }
                       ],
@@ -1761,17 +1774,12 @@
             "explode": false
           },
           {
-            "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-            "name": "languages",
+            "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+            "name": "language",
             "in": "query",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": false
+              "type": "string"
+            }
           },
           {
             "description": "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy.",
@@ -2092,17 +2100,12 @@
             "explode": false
           },
           {
-            "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-            "name": "languages",
+            "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+            "name": "language",
             "in": "query",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": false
+              "type": "string"
+            }
           },
           {
             "description": "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy.",
@@ -2419,17 +2422,12 @@
             "explode": false
           },
           {
-            "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-            "name": "languages",
+            "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+            "name": "language",
             "in": "query",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": false
+              "type": "string"
+            }
           },
           {
             "description": "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy.",
@@ -2743,38 +2741,27 @@
             }
           },
           {
-            "description": "Filterable Article type. post is response-only and returns 400.",
+            "description": "Filter by one supported content type. Omit to leave content type unrestricted. See [Beans content types](https://developer.cafecito.tech/products/beans/content-types) for definitions.",
             "name": "content_type",
             "in": "query",
             "schema": {
               "enum": [
+                "announcement",
                 "blog",
-                "budget_document",
-                "contract",
-                "court_opinion",
-                "earnings_report",
-                "enacted_law",
-                "enforcement_action",
+                "documentation",
+                "event_information",
                 "financial_report",
                 "government_report",
-                "hearing",
                 "job",
-                "lawsuit",
-                "legislative_bill",
-                "legislative_proposal",
-                "legislative_record",
+                "legal_case",
+                "legislation_and_regulation",
                 "news",
-                "official_statement",
+                "offering",
                 "podcast",
-                "press_release",
-                "procurement_notice",
-                "regulation",
-                "research_paper",
-                "rulemaking_notice",
-                "sec_filing",
-                "site",
-                "technical_documentation",
-                "whitepaper"
+                "procurement",
+                "repository",
+                "research",
+                "sec_filing"
               ],
               "type": "string"
             }
@@ -2923,17 +2910,12 @@
             "explode": false
           },
           {
-            "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-            "name": "languages",
+            "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+            "name": "language",
             "in": "query",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": false
+              "type": "string"
+            }
           },
           {
             "description": "UTC lower timestamp bound.",
@@ -3254,38 +3236,27 @@
             }
           },
           {
-            "description": "Filterable Article type.",
+            "description": "Filter by one supported content type. Omit to leave content type unrestricted. See [Beans content types](https://developer.cafecito.tech/products/beans/content-types) for definitions.",
             "name": "content_type",
             "in": "query",
             "schema": {
               "enum": [
+                "announcement",
                 "blog",
-                "budget_document",
-                "contract",
-                "court_opinion",
-                "earnings_report",
-                "enacted_law",
-                "enforcement_action",
+                "documentation",
+                "event_information",
                 "financial_report",
                 "government_report",
-                "hearing",
                 "job",
-                "lawsuit",
-                "legislative_bill",
-                "legislative_proposal",
-                "legislative_record",
+                "legal_case",
+                "legislation_and_regulation",
                 "news",
-                "official_statement",
+                "offering",
                 "podcast",
-                "press_release",
-                "procurement_notice",
-                "regulation",
-                "research_paper",
-                "rulemaking_notice",
-                "sec_filing",
-                "site",
-                "technical_documentation",
-                "whitepaper"
+                "procurement",
+                "repository",
+                "research",
+                "sec_filing"
               ],
               "type": "string"
             }
@@ -3434,17 +3405,12 @@
             "explode": false
           },
           {
-            "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-            "name": "languages",
+            "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+            "name": "language",
             "in": "query",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": false
+              "type": "string"
+            }
           },
           {
             "description": "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy.",
@@ -3618,38 +3584,27 @@
             }
           },
           {
-            "description": "Filterable Article type.",
+            "description": "Filter by one supported content type. Omit to leave content type unrestricted. See [Beans content types](https://developer.cafecito.tech/products/beans/content-types) for definitions.",
             "name": "content_type",
             "in": "query",
             "schema": {
               "enum": [
+                "announcement",
                 "blog",
-                "budget_document",
-                "contract",
-                "court_opinion",
-                "earnings_report",
-                "enacted_law",
-                "enforcement_action",
+                "documentation",
+                "event_information",
                 "financial_report",
                 "government_report",
-                "hearing",
                 "job",
-                "lawsuit",
-                "legislative_bill",
-                "legislative_proposal",
-                "legislative_record",
+                "legal_case",
+                "legislation_and_regulation",
                 "news",
-                "official_statement",
+                "offering",
                 "podcast",
-                "press_release",
-                "procurement_notice",
-                "regulation",
-                "research_paper",
-                "rulemaking_notice",
-                "sec_filing",
-                "site",
-                "technical_documentation",
-                "whitepaper"
+                "procurement",
+                "repository",
+                "research",
+                "sec_filing"
               ],
               "type": "string"
             }
@@ -3798,17 +3753,12 @@
             "explode": false
           },
           {
-            "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-            "name": "languages",
+            "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+            "name": "language",
             "in": "query",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": false
+              "type": "string"
+            }
           },
           {
             "description": "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy.",
@@ -3984,38 +3934,27 @@
             }
           },
           {
-            "description": "Filterable Article type. post is response-only and returns 400.",
+            "description": "Filter by one supported content type. Omit to leave content type unrestricted. See [Beans content types](https://developer.cafecito.tech/products/beans/content-types) for definitions.",
             "name": "content_type",
             "in": "query",
             "schema": {
               "enum": [
+                "announcement",
                 "blog",
-                "budget_document",
-                "contract",
-                "court_opinion",
-                "earnings_report",
-                "enacted_law",
-                "enforcement_action",
+                "documentation",
+                "event_information",
                 "financial_report",
                 "government_report",
-                "hearing",
                 "job",
-                "lawsuit",
-                "legislative_bill",
-                "legislative_proposal",
-                "legislative_record",
+                "legal_case",
+                "legislation_and_regulation",
                 "news",
-                "official_statement",
+                "offering",
                 "podcast",
-                "press_release",
-                "procurement_notice",
-                "regulation",
-                "research_paper",
-                "rulemaking_notice",
-                "sec_filing",
-                "site",
-                "technical_documentation",
-                "whitepaper"
+                "procurement",
+                "repository",
+                "research",
+                "sec_filing"
               ],
               "type": "string"
             }
@@ -4164,17 +4103,12 @@
             "explode": false
           },
           {
-            "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-            "name": "languages",
+            "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+            "name": "language",
             "in": "query",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": false
+              "type": "string"
+            }
           },
           {
             "description": "Minimum Story Article count. Default 2.",
@@ -4559,38 +4493,27 @@
             }
           },
           {
-            "description": "Filterable Article type. post is response-only and returns 400.",
+            "description": "Filter by one supported content type. Omit to leave content type unrestricted. See [Beans content types](https://developer.cafecito.tech/products/beans/content-types) for definitions.",
             "name": "content_type",
             "in": "query",
             "schema": {
               "enum": [
+                "announcement",
                 "blog",
-                "budget_document",
-                "contract",
-                "court_opinion",
-                "earnings_report",
-                "enacted_law",
-                "enforcement_action",
+                "documentation",
+                "event_information",
                 "financial_report",
                 "government_report",
-                "hearing",
                 "job",
-                "lawsuit",
-                "legislative_bill",
-                "legislative_proposal",
-                "legislative_record",
+                "legal_case",
+                "legislation_and_regulation",
                 "news",
-                "official_statement",
+                "offering",
                 "podcast",
-                "press_release",
-                "procurement_notice",
-                "regulation",
-                "research_paper",
-                "rulemaking_notice",
-                "sec_filing",
-                "site",
-                "technical_documentation",
-                "whitepaper"
+                "procurement",
+                "repository",
+                "research",
+                "sec_filing"
               ],
               "type": "string"
             }
@@ -4739,17 +4662,12 @@
             "explode": false
           },
           {
-            "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-            "name": "languages",
+            "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+            "name": "language",
             "in": "query",
             "schema": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              }
-            },
-            "style": "form",
-            "explode": false
+              "type": "string"
+            }
           },
           {
             "description": "UTC lower publication timestamp.",

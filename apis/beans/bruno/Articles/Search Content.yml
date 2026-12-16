@@ -18,6 +18,9 @@ http:
     - name: language
       value: en
       type: query
+    - name: full_content
+      value: "false"
+      type: query
   auth: inherit
 
 settings:
@@ -43,12 +46,13 @@ examples:
         type: json
         data: |-
           {
-            "data": [{"url": "https://example.com/report", "published_at": null, "title": "Supply report", "summary": "Summary", "content": "Available text", "content_type": "news", "source": {"name": "Example"}}],
+            "data": [{"url": "https://example.com/report", "published_at": null, "title": "Supply report", "summary": "Summary", "content_type": "news", "source": {"name": "Example"}}],
             "meta": {"as_of": "2026-12-09T00:00:00Z"},
             "pagination": {"limit": 20, "num_results": 1, "next_cursor": null}
           }
 
 docs: |-
+  full_content defaults to false and omits content. Set full_content=true to include available source text; content is still omitted when unavailable.
   Operation: searchContent. query is required; limit defaults to 20, max 100.
   Returns canonical URLs and normalized content_type/image/source metadata without invented UUIDs.
   Matching, language, location, entities, and keyword support are best effort and may be ignored.

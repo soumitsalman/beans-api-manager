@@ -37,7 +37,7 @@ Key files:
 - `config/policies.json`: Zuplo auth, quota, backend-key, and rate-limit policies
 - `docs/zudoku.config.tsx`: docs navigation, OpenAPI mounting, Clerk auth, API-key creation flow
 - `modules/create-api-keys.ts`: creates Zuplo key-bucket consumers with user metadata
-- `modules/clerk-webhook.ts`: syncs/deletes consumers for Clerk user/subscription events
+- `modules/clerk-webhook.ts`: syncs/deletes consumers for Clerk user metadata/deletion events
 - `modules/consumer-ops.ts`: lists, patches, and deletes Zuplo consumers by `tags.sub`
 - `modules/gate-auth.ts`: rejects requests without authenticated `request.user.sub`
 - `modules/tiered-rate-limit.ts`: per-plan user rate limit logic
@@ -46,11 +46,11 @@ Auth/gateway behavior:
 
 - API keys are created from the Zudoku portal through `POST /v1/developer/api-key`.
 - Zudoku signs the create-key request using Clerk auth context.
-- Created Zuplo consumers carry `tags.sub`, `tags.email`, and metadata such as `subscription_plan` and `subscription_status`.
-- `gate-auth` currently requires an authenticated user but has inactive-subscription blocking commented out.
+- Created Zuplo consumers carry `tags.sub`, `tags.email`, and metadata `clerk_user_id` and `subscription_plan` with independent `beans.tier` and `espresso.tier` values. Billing is disabled; `subscription_status` does not gate access.
+- `gate-auth` requires an authenticated user.
 - Gateway injects backend auth with `X-API-KEY: $env(BACKEND_API_KEY)` (preview; never document this header on public surfaces).
 - Published docs: one API key works across product APIs and MCP endpoints.
-- **Frozen public policy:** free tier **100 requests/minute** and **50,000 requests/month** per authenticated user; REST clients send `Authorization: Bearer` except **health** (unauthenticated); do not publish preview backend headers.
+- **Public tier policy:** Free **100 requests/minute / 5,000 requests/month**, Plus **1,000/minute / 50,000/month**, Premium **10,000/minute / 500,000/month** per authenticated user per API suite. Beans and Espresso have independent tiers/budgets; keys and REST/MCP share each suite’s budget. New users default to Free; Plus/Premium are assigned manually through Clerk public metadata; REST clients send `Authorization: Bearer` except **health** (unauthenticated); do not publish preview backend headers.
 
 Docs/products:
 

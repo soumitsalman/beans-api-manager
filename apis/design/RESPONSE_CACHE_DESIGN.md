@@ -1,5 +1,16 @@
 # Backend response cache design
 
+| Field | Value |
+| --- | --- |
+| Status | historical |
+| Authority | Internal design record; implementation is authoritative |
+| Audience | Backend maintainers |
+| Last verified | 2026-12-16 |
+| Owner | Backend maintainers |
+| Superseded by | n/a |
+
+Lifecycle classification reviewed on 2026-12-16; implementation claims below have not been revalidated.
+
 Updated: 2026-10-16  
 Status: Implemented using `github.com/gin-contrib/cache` v1.4.4.  
 Scope: Beans and Espresso backend public data GET routes.

@@ -128,7 +128,7 @@ func (exa_result *ExaResult) ToSearchResult() SearchResult {
 		Summary: strings.Join(exa_result.Highlights, "\n"),
 		Content: exa_result.Text,
 		Image:   exa_result.Image,
-		Author:  firstValidString(exa_result.Author),
+		Author:  firstString(exa_result.Author),
 		Favicon: exa_result.Favicon,
 	}
 	return search_result

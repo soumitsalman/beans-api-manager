@@ -26,28 +26,38 @@ definitions:
         type: string
       content_type:
         enum:
+        - announcement
+        - audio
         - blog
         - budget_document
         - contract
         - court_opinion
+        - documentation
         - earnings_report
         - enacted_law
         - enforcement_action
+        - event_information
         - financial_report
         - government_report
         - hearing
         - job
         - lawsuit
+        - legal_case
+        - legislation_and_regulation
         - legislative_bill
         - legislative_proposal
         - legislative_record
         - news
+        - offering
         - official_statement
         - podcast
         - post
         - press_release
+        - procurement
         - procurement_notice
         - regulation
+        - repository
+        - research
         - research_paper
         - rulemaking_notice
         - sec_filing
@@ -119,28 +129,38 @@ definitions:
         type: string
       content_type:
         enum:
+        - announcement
+        - audio
         - blog
         - budget_document
         - contract
         - court_opinion
+        - documentation
         - earnings_report
         - enacted_law
         - enforcement_action
+        - event_information
         - financial_report
         - government_report
         - hearing
         - job
         - lawsuit
+        - legal_case
+        - legislation_and_regulation
         - legislative_bill
         - legislative_proposal
         - legislative_record
         - news
+        - offering
         - official_statement
         - podcast
         - post
         - press_release
+        - procurement
         - procurement_notice
         - regulation
+        - repository
+        - research
         - research_paper
         - rulemaking_notice
         - sec_filing
@@ -543,6 +563,8 @@ definitions:
       author:
         type: string
       content:
+        description: Content is available source text, included only when full_content=true
+          and text is available.
         type: string
       favicon:
         type: string
@@ -712,35 +734,25 @@ paths:
         name: id
         required: true
         type: string
-      - description: Filterable Article type. post is response-only and returns 400.
+      - description: Filter by one supported content type. Omit to leave content type
+          unrestricted.
         enum:
+        - announcement
         - blog
-        - budget_document
-        - contract
-        - court_opinion
-        - earnings_report
-        - enacted_law
-        - enforcement_action
+        - documentation
+        - event_information
         - financial_report
         - government_report
-        - hearing
         - job
-        - lawsuit
-        - legislative_bill
-        - legislative_proposal
-        - legislative_record
+        - legal_case
+        - legislation_and_regulation
         - news
-        - official_statement
+        - offering
         - podcast
-        - press_release
-        - procurement_notice
-        - regulation
-        - research_paper
-        - rulemaking_notice
+        - procurement
+        - repository
+        - research
         - sec_filing
-        - site
-        - technical_documentation
-        - whitepaper
         in: query
         name: content_type
         type: string
@@ -821,15 +833,12 @@ paths:
           type: string
         name: tags
         type: array
-      - collectionFormat: csv
-        description: ISO 639 language codes to include (CSV). Any listed value matches.
-          A stored language matches if it equals a listed code or starts with that
-          code.
+      - description: Optional two-letter ISO 639-1 language code to include (for example,
+          en, es, zh). Stored language must exactly match this value.
+        example: en
         in: query
-        items:
-          type: string
-        name: languages
-        type: array
+        name: language
+        type: string
       - description: UTC lower timestamp bound.
         format: date
         in: query
@@ -910,35 +919,25 @@ paths:
         minimum: 0
         name: score_threshold
         type: number
-      - description: Filterable Article type.
+      - description: Filter by one supported content type. Omit to leave content type
+          unrestricted.
         enum:
+        - announcement
         - blog
-        - budget_document
-        - contract
-        - court_opinion
-        - earnings_report
-        - enacted_law
-        - enforcement_action
+        - documentation
+        - event_information
         - financial_report
         - government_report
-        - hearing
         - job
-        - lawsuit
-        - legislative_bill
-        - legislative_proposal
-        - legislative_record
+        - legal_case
+        - legislation_and_regulation
         - news
-        - official_statement
+        - offering
         - podcast
-        - press_release
-        - procurement_notice
-        - regulation
-        - research_paper
-        - rulemaking_notice
+        - procurement
+        - repository
+        - research
         - sec_filing
-        - site
-        - technical_documentation
-        - whitepaper
         in: query
         name: content_type
         type: string
@@ -1019,15 +1018,12 @@ paths:
           type: string
         name: tags
         type: array
-      - collectionFormat: csv
-        description: ISO 639 language codes to include (CSV). Any listed value matches.
-          A stored language matches if it equals a listed code or starts with that
-          code.
+      - description: Optional two-letter ISO 639-1 language code to include (for example,
+          en, es, zh). Stored language must exactly match this value.
+        example: en
         in: query
-        items:
-          type: string
-        name: languages
-        type: array
+        name: language
+        type: string
       - default: false
         description: Request available body content. Availability does not grant republication,
           redistribution, archival, training, or other downstream rights; preserve
@@ -1094,35 +1090,25 @@ paths:
         minimum: 0
         name: score_threshold
         type: number
-      - description: Filterable Article type.
+      - description: Filter by one supported content type. Omit to leave content type
+          unrestricted.
         enum:
+        - announcement
         - blog
-        - budget_document
-        - contract
-        - court_opinion
-        - earnings_report
-        - enacted_law
-        - enforcement_action
+        - documentation
+        - event_information
         - financial_report
         - government_report
-        - hearing
         - job
-        - lawsuit
-        - legislative_bill
-        - legislative_proposal
-        - legislative_record
+        - legal_case
+        - legislation_and_regulation
         - news
-        - official_statement
+        - offering
         - podcast
-        - press_release
-        - procurement_notice
-        - regulation
-        - research_paper
-        - rulemaking_notice
+        - procurement
+        - repository
+        - research
         - sec_filing
-        - site
-        - technical_documentation
-        - whitepaper
         in: query
         name: content_type
         type: string
@@ -1203,15 +1189,12 @@ paths:
           type: string
         name: tags
         type: array
-      - collectionFormat: csv
-        description: ISO 639 language codes to include (CSV). Any listed value matches.
-          A stored language matches if it equals a listed code or starts with that
-          code.
+      - description: Optional two-letter ISO 639-1 language code to include (for example,
+          en, es, zh). Stored language must exactly match this value.
+        example: en
         in: query
-        items:
-          type: string
-        name: languages
-        type: array
+        name: language
+        type: string
       - default: false
         description: Request available body content. Availability does not grant republication,
           redistribution, archival, training, or other downstream rights; preserve
@@ -1349,6 +1332,155 @@ paths:
       summary: Check API health
       tags:
       - Health
+  /news/latest:
+    get:
+      description: |-
+        Returns Articles ordered newest first. Optional from sets the starting publication date. No to filter is supported because latest and trending are continuously updating feeds.
+        Only news Articles are returned.
+      operationId: getLatestNews
+      parameters:
+      - description: Optional fuzzy semantic query; matches meaning, not exact keywords.
+          For specific filtering, combine tags, entities, and regions. score_threshold
+          is optional and recommended for better precision.
+        in: query
+        maxLength: 2048
+        name: q
+        type: string
+      - description: 'Inclusive UTC publication-date lower bound, YYYY-MM-DD. No to
+          parameter: latest and trending are continuously updating feeds.'
+        format: date
+        in: query
+        name: from
+        type: string
+      - description: Optional semantic relevance threshold; recommended with q for
+          better precision.
+        in: query
+        maximum: 0.999
+        minimum: 0
+        name: score_threshold
+        type: number
+      - collectionFormat: csv
+        description: Source UUIDs to include (CSV).
+        in: query
+        items:
+          type: string
+        name: sources
+        type: array
+      - collectionFormat: csv
+        description: Source UUIDs to exclude (CSV).
+        in: query
+        items:
+          type: string
+        name: exclude_sources
+        type: array
+      - collectionFormat: csv
+        description: Source domains to include (CSV).
+        in: query
+        items:
+          type: string
+        name: domains
+        type: array
+      - collectionFormat: csv
+        description: Source domains to exclude (CSV).
+        in: query
+        items:
+          type: string
+        name: exclude_domains
+        type: array
+      - collectionFormat: csv
+        description: Author text filters (CSV).
+        in: query
+        items:
+          type: string
+        name: authors
+        type: array
+      - collectionFormat: csv
+        description: Category values (CSV).
+        in: query
+        items:
+          type: string
+        name: categories
+        type: array
+      - collectionFormat: csv
+        description: Excluded category values (CSV).
+        in: query
+        items:
+          type: string
+        name: exclude_categories
+        type: array
+      - collectionFormat: csv
+        description: Region values (CSV).
+        in: query
+        items:
+          type: string
+        name: regions
+        type: array
+      - collectionFormat: csv
+        description: Entity values (CSV).
+        in: query
+        items:
+          type: string
+        name: entities
+        type: array
+      - collectionFormat: csv
+        description: Sentiment values (CSV).
+        in: query
+        items:
+          type: string
+        name: sentiments
+        type: array
+      - collectionFormat: csv
+        description: Normalized tag terms (CSV).
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
+      - description: Optional two-letter ISO 639-1 language code to include (for example,
+          en, es, zh). Stored language must exactly match this value.
+        example: en
+        in: query
+        name: language
+        type: string
+      - default: false
+        description: Request available body content. Availability does not grant republication,
+          redistribution, archival, training, or other downstream rights; preserve
+          the canonical URL and follow the Third-Party Content and Attribution Policy.
+        in: query
+        name: full_content
+        type: boolean
+      - default: 20
+        description: Maximum records per page. Default 20, max 100.
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Opaque continuation token from pagination.next_cursor. Send it
+          unchanged.
+        in: query
+        name: cursor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.ArticleCollectionResponse'
+        "400":
+          description: Invalid parameters
+          schema:
+            $ref: '#/definitions/router.ErrorResponse'
+        "500":
+          description: Service unavailable
+          schema:
+            $ref: '#/definitions/router.ErrorResponse'
+      security:
+      - BackendAPIKey: []
+      summary: List latest News
+      tags:
+      - Articles
   /news/top-headlines:
     get:
       description: Returns news headlines from the recent 48-hour window. content_type
@@ -1445,15 +1577,12 @@ paths:
           type: string
         name: tags
         type: array
-      - collectionFormat: csv
-        description: ISO 639 language codes to include (CSV). Any listed value matches.
-          A stored language matches if it equals a listed code or starts with that
-          code.
+      - description: Optional two-letter ISO 639-1 language code to include (for example,
+          en, es, zh). Stored language must exactly match this value.
+        example: en
         in: query
-        items:
-          type: string
-        name: languages
-        type: array
+        name: language
+        type: string
       - default: false
         description: Request available body content. Availability does not grant republication,
           redistribution, archival, training, or other downstream rights; preserve
@@ -1491,6 +1620,155 @@ paths:
       security:
       - BackendAPIKey: []
       summary: List top headlines
+      tags:
+      - Articles
+  /news/trending:
+    get:
+      description: |-
+        Returns attention-ranked Articles with trend metrics when available. Optional from sets the starting publication date. No to filter is supported because latest and trending are continuously updating feeds.
+        Only news Articles are returned.
+      operationId: getTrendingNews
+      parameters:
+      - description: Optional fuzzy semantic query; matches meaning, not exact keywords.
+          For specific filtering, combine tags, entities, and regions. score_threshold
+          is optional and recommended for better precision.
+        in: query
+        maxLength: 2048
+        name: q
+        type: string
+      - description: 'Inclusive UTC publication-date lower bound, YYYY-MM-DD. No to
+          parameter: latest and trending are continuously updating feeds.'
+        format: date
+        in: query
+        name: from
+        type: string
+      - description: Optional semantic relevance threshold; recommended with q for
+          better precision.
+        in: query
+        maximum: 0.999
+        minimum: 0
+        name: score_threshold
+        type: number
+      - collectionFormat: csv
+        description: Source UUIDs to include (CSV).
+        in: query
+        items:
+          type: string
+        name: sources
+        type: array
+      - collectionFormat: csv
+        description: Source UUIDs to exclude (CSV).
+        in: query
+        items:
+          type: string
+        name: exclude_sources
+        type: array
+      - collectionFormat: csv
+        description: Source domains to include (CSV).
+        in: query
+        items:
+          type: string
+        name: domains
+        type: array
+      - collectionFormat: csv
+        description: Source domains to exclude (CSV).
+        in: query
+        items:
+          type: string
+        name: exclude_domains
+        type: array
+      - collectionFormat: csv
+        description: Author text filters (CSV).
+        in: query
+        items:
+          type: string
+        name: authors
+        type: array
+      - collectionFormat: csv
+        description: Category values (CSV).
+        in: query
+        items:
+          type: string
+        name: categories
+        type: array
+      - collectionFormat: csv
+        description: Excluded category values (CSV).
+        in: query
+        items:
+          type: string
+        name: exclude_categories
+        type: array
+      - collectionFormat: csv
+        description: Region values (CSV).
+        in: query
+        items:
+          type: string
+        name: regions
+        type: array
+      - collectionFormat: csv
+        description: Entity values (CSV).
+        in: query
+        items:
+          type: string
+        name: entities
+        type: array
+      - collectionFormat: csv
+        description: Sentiment values (CSV).
+        in: query
+        items:
+          type: string
+        name: sentiments
+        type: array
+      - collectionFormat: csv
+        description: Normalized tag terms (CSV).
+        in: query
+        items:
+          type: string
+        name: tags
+        type: array
+      - description: Optional two-letter ISO 639-1 language code to include (for example,
+          en, es, zh). Stored language must exactly match this value.
+        example: en
+        in: query
+        name: language
+        type: string
+      - default: false
+        description: Request available body content. Availability does not grant republication,
+          redistribution, archival, training, or other downstream rights; preserve
+          the canonical URL and follow the Third-Party Content and Attribution Policy.
+        in: query
+        name: full_content
+        type: boolean
+      - default: 20
+        description: Maximum records per page. Default 20, max 100.
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Opaque continuation token from pagination.next_cursor. Send it
+          unchanged.
+        in: query
+        name: cursor
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/router.ArticleCollectionResponse'
+        "400":
+          description: Invalid parameters
+          schema:
+            $ref: '#/definitions/router.ErrorResponse'
+        "500":
+          description: Service unavailable
+          schema:
+            $ref: '#/definitions/router.ErrorResponse'
+      security:
+      - BackendAPIKey: []
+      summary: List trending News
       tags:
       - Articles
   /regions:
@@ -1538,9 +1816,10 @@ paths:
   /search:
     get:
       description: General public-information search for applications. Returns one
-        batch of URL-identified records with available text and metadata. Domain,
-        date, language, and region support varies. Entities help express query intent.
-        No content-type filter or cursor continuation is provided; pagination.next_cursor
+        batch of URL-identified records with available text and metadata. The content
+        field is omitted by default; set full_content=true to request available source
+        text. Domain, date, language, and region support varies. Entities help express
+        query intent. No content-type filter or cursor continuation is provided; pagination.next_cursor
         is always null.
       operationId: searchContent
       parameters:
@@ -1593,6 +1872,12 @@ paths:
           type: string
         name: entities
         type: array
+      - default: false
+        description: Include available source text in content. Defaults to false,
+          which omits content; content is also omitted when unavailable.
+        in: query
+        name: full_content
+        type: boolean
       - description: Required maximum records in this batch, 1 to 100. Send explicitly.
         in: query
         maximum: 100
@@ -1771,35 +2056,25 @@ paths:
         minimum: 0
         name: score_threshold
         type: number
-      - description: Filterable Article type. post is response-only and returns 400.
+      - description: Filter by one supported content type. Omit to leave content type
+          unrestricted.
         enum:
+        - announcement
         - blog
-        - budget_document
-        - contract
-        - court_opinion
-        - earnings_report
-        - enacted_law
-        - enforcement_action
+        - documentation
+        - event_information
         - financial_report
         - government_report
-        - hearing
         - job
-        - lawsuit
-        - legislative_bill
-        - legislative_proposal
-        - legislative_record
+        - legal_case
+        - legislation_and_regulation
         - news
-        - official_statement
+        - offering
         - podcast
-        - press_release
-        - procurement_notice
-        - regulation
-        - research_paper
-        - rulemaking_notice
+        - procurement
+        - repository
+        - research
         - sec_filing
-        - site
-        - technical_documentation
-        - whitepaper
         in: query
         name: content_type
         type: string
@@ -1880,15 +2155,12 @@ paths:
           type: string
         name: tags
         type: array
-      - collectionFormat: csv
-        description: ISO 639 language codes to include (CSV). Any listed value matches.
-          A stored language matches if it equals a listed code or starts with that
-          code.
+      - description: Optional two-letter ISO 639-1 language code to include (for example,
+          en, es, or zh). Stored language must exactly match this value.
+        example: en
         in: query
-        items:
-          type: string
-        name: languages
-        type: array
+        name: language
+        type: string
       - default: 2
         description: Minimum Story Article count. Default 2.
         in: query
@@ -1985,35 +2257,25 @@ paths:
         name: id
         required: true
         type: string
-      - description: Filterable Article type. post is response-only and returns 400.
+      - description: Filter by one supported content type. Omit to leave content type
+          unrestricted.
         enum:
+        - announcement
         - blog
-        - budget_document
-        - contract
-        - court_opinion
-        - earnings_report
-        - enacted_law
-        - enforcement_action
+        - documentation
+        - event_information
         - financial_report
         - government_report
-        - hearing
         - job
-        - lawsuit
-        - legislative_bill
-        - legislative_proposal
-        - legislative_record
+        - legal_case
+        - legislation_and_regulation
         - news
-        - official_statement
+        - offering
         - podcast
-        - press_release
-        - procurement_notice
-        - regulation
-        - research_paper
-        - rulemaking_notice
+        - procurement
+        - repository
+        - research
         - sec_filing
-        - site
-        - technical_documentation
-        - whitepaper
         in: query
         name: content_type
         type: string
@@ -2094,15 +2356,12 @@ paths:
           type: string
         name: tags
         type: array
-      - collectionFormat: csv
-        description: ISO 639 language codes to include (CSV). Any listed value matches.
-          A stored language matches if it equals a listed code or starts with that
-          code.
+      - description: Optional two-letter ISO 639-1 language code to include (for example,
+          en, es, or zh). Stored language must exactly match this value.
+        example: en
         in: query
-        items:
-          type: string
-        name: languages
-        type: array
+        name: language
+        type: string
       - description: UTC lower publication timestamp.
         format: date
         in: query

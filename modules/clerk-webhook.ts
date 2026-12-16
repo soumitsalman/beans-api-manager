@@ -1,209 +1,75 @@
-import { ZuploContext, ZuploRequest, environment } from "@zuplo/runtime";
+import { type ZuploContext, type ZuploRequest, environment } from "@zuplo/runtime";
 import { Webhook } from "svix";
-import {
-  deleteUserConsumers,
-  updateUserConsumers,
-} from "./consumer-ops";
-
-// --- Event type groupings ---
-const SUBSCRIPTION_TERMINATE_EVENTS = new Set([
-  "subscriptionItem.canceled",
-  "subscriptionItem.abandoned",
-  "subscriptionItem.ended",
-]);
-
-const SUBSCRIPTION_ACTIVE_EVENTS = new Set([
-  "subscription.active",
-  "subscription.created",
-  "subscription.updated",
-  "subscriptionItem.active",
-  "subscriptionItem.created",
-  "subscriptionItem.updated",
-]);
-
-const SUBSCRIPTION_PASTDUE_EVENTS = new Set([
-  "subscription.pastDue",
-  "subscriptionItem.pastDue",
-]);
-
-// --- Payload helpers ---
-
-interface SubscriptionPlan {
-  name: string;
-  slug: string;
-}
-
-/**
- * Extracts user ID and plan info from subscription / subscriptionItem payloads.
- *
- * - `subscription.*` events: plan at `data.items[0].plan`, user at `data.payer.user_id`
- * - `subscriptionItem.*` events: plan at `data.plan`, user at `data.payer.user_id`
- */
-function extractSubscriptionInfo(evt: { type: string; data: Record<string, unknown> }) {
-  const data = evt.data as Record<string, unknown>;
-  const payer = data.payer as { user_id: string; email?: string } | undefined;
-  const userId = payer?.user_id as string;
-  const email = payer?.email as string | undefined;
-
-  let plan: SubscriptionPlan | undefined;
-
-  if (evt.type.startsWith("subscriptionItem.")) {
-    plan = data.plan as SubscriptionPlan | undefined;
-  } else {
-    // subscription.* events — plan is inside items[0]
-    const items = data.items as { plan: SubscriptionPlan }[] | undefined;
-    plan = items?.[0]?.plan;
-  }
-
-  return {
-    userId,
-    email,
-    planName: plan?.name ?? "free",
-    planSlug: plan?.slug ?? "free",
-  };
-}
+import { deleteUserConsumers, updateUserConsumers } from "./consumer-ops";
+import { ClerkUserNotFoundError, getClerkUser } from "./clerk-user";
+import { record } from "./subscription-plans";
 
 function jsonResponse(body: Record<string, unknown>, status = 200) {
   return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
+    status, headers: { "Content-Type": "application/json" },
   });
 }
 
-export default async function (
-  request: ZuploRequest,
-  context: ZuploContext,
-) {
-  // --- Verify the webhook signature using svix (Clerk's underlying webhook library) ---
-  const body = await request.text();
-  const wh = new Webhook(environment.CLERK_WEBHOOK_SIGNING_SECRET);
+export default async function (request: ZuploRequest, context: ZuploContext) {
+  if (!environment.CLERK_WEBHOOK_SIGNING_SECRET) {
+    return jsonResponse({ error: "Service unavailable; retry." }, 503);
+  }
   let evt: { type: string; data: Record<string, unknown> };
   try {
-    evt = wh.verify(body, {
+    const wh = new Webhook(environment.CLERK_WEBHOOK_SIGNING_SECRET);
+    evt = wh.verify(await request.text(), {
       "svix-id": request.headers.get("svix-id") ?? "",
       "svix-timestamp": request.headers.get("svix-timestamp") ?? "",
       "svix-signature": request.headers.get("svix-signature") ?? "",
-    }) as { type: string; data: Record<string, unknown> };
-  } catch (err) {
-    context.log.error("Clerk webhook verification failed:", err);
+    }) as typeof evt;
+  } catch {
     return jsonResponse({ error: "Webhook verification failed" }, 400);
   }
 
-  const eventType = evt.type;
-  context.log.info(`Clerk webhook received: type=${eventType}`);
-
-  // =====================
-  // User lifecycle events
-  // =====================
-
-  // --- User deleted: remove all API key consumers ---
-  if (eventType === "user.deleted") {
-    const userId = evt.data.id as string;
-    const result = await deleteUserConsumers(userId, context);
-    return jsonResponse({ ok: true, event: eventType, ...result });
+  if (!["user.created", "user.updated", "user.deleted"].includes(evt.type)) {
+    return jsonResponse({ ok: true, ignored: true });
+  }
+  const userId = record(evt.data).id;
+  if (typeof userId !== "string" || !userId.startsWith("user_")) {
+    return jsonResponse({ error: "Invalid user event" }, 400);
   }
 
-  // --- User updated: sync subscription_plan, subscription_status, and email ---
-  if (eventType === "user.updated") {
-    const userId = evt.data.id as string;
-    const emailAddresses = evt.data.email_addresses as
-      | { email_address: string }[]
-      | undefined;
-    const primaryEmail = emailAddresses?.[0]?.email_address;
-
-    const publicMetadata = evt.data.public_metadata as
-      | Record<string, unknown>
-      | undefined;
-    const subscriptionPlan =
-      (publicMetadata?.subscription_plan as string) ?? "free";
-    const subscriptionStatus =
-      (publicMetadata?.subscription_status as string) ?? "inactive";
-
-    const tags: Record<string, string> = {};
-    if (primaryEmail) {
-      tags.email = primaryEmail;
+  try {
+    if (evt.type === "user.deleted") {
+      const result = await deleteUserConsumers(userId, context);
+      if (result.failed) throw new Error("Consumer deletion incomplete");
+    } else {
+      // Re-read Clerk so replayed/older events do not restore stale tiers.
+      let converged = false;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const user = await getClerkUser(userId);
+        const result = await updateUserConsumers(userId, {
+          tags: user.email ? { email: user.email } : undefined,
+          metadata: { clerk_user_id: userId, subscription_plan: user.subscription_plan },
+        }, context);
+        if (result.failed) throw new Error("Consumer synchronization incomplete");
+        // Check again after writing to repair changes that arrived during synchronization.
+        const current = await getClerkUser(userId);
+        if (JSON.stringify(current.subscription_plan) === JSON.stringify(user.subscription_plan) &&
+            current.email === user.email) {
+          converged = true;
+          break;
+        }
+      }
+      if (!converged) throw new Error("User changed during synchronization; retry");
     }
-
-    const result = await updateUserConsumers(
-      userId,
-      {
-        tags: Object.keys(tags).length > 0 ? tags : undefined,
-        metadata: {
-          subscription_plan: subscriptionPlan,
-          subscription_status: subscriptionStatus,
-        },
-      },
-      context,
-    );
-
-    return jsonResponse({
-      ok: true,
-      event: eventType,
-      subscription_plan: subscriptionPlan,
-      subscription_status: subscriptionStatus,
-      ...result,
-    });
+    return jsonResponse({ ok: true });
+  } catch (err) {
+    // A delayed update can arrive after user.deleted. Do not recreate access.
+    if (err instanceof ClerkUserNotFoundError) {
+      try {
+        const result = await deleteUserConsumers(userId, context);
+        if (!result.failed) return jsonResponse({ ok: true });
+      } catch (deletionError) {
+        context.log.error("Consumer cleanup failed", deletionError);
+      }
+    }
+    context.log.error("Clerk consumer synchronization failed", err);
+    return jsonResponse({ error: "Service unavailable; retry." }, 503);
   }
-
-  // =====================
-  // Subscription events
-  // =====================
-
-  // --- Subscription terminated: delete all API key consumers ---
-  if (SUBSCRIPTION_TERMINATE_EVENTS.has(eventType)) {
-    const { userId } = extractSubscriptionInfo(evt as { type: string; data: Record<string, unknown> });
-    context.log.info(`Subscription terminated for user ${userId}, deleting consumers`);
-    const result = await deleteUserConsumers(userId, context);
-    return jsonResponse({ ok: true, event: eventType, ...result });
-  }
-
-  // --- Subscription active/created/updated: sync plan as active ---
-  if (SUBSCRIPTION_ACTIVE_EVENTS.has(eventType)) {
-    const { userId, planName } = extractSubscriptionInfo(evt as { type: string; data: Record<string, unknown> });
-    context.log.info(`Subscription active for user ${userId}, plan=${planName}`);
-    const result = await updateUserConsumers(
-      userId,
-      {
-        metadata: {
-          subscription_plan: planName,
-          subscription_status: "active",
-        },
-      },
-      context,
-    );
-    return jsonResponse({
-      ok: true,
-      event: eventType,
-      subscription_plan: planName,
-      subscription_status: "active",
-      ...result,
-    });
-  }
-
-  // --- Subscription past due: mark inactive ---
-  if (SUBSCRIPTION_PASTDUE_EVENTS.has(eventType)) {
-    const { userId, planName } = extractSubscriptionInfo(evt as { type: string; data: Record<string, unknown> });
-    context.log.info(`Subscription past due for user ${userId}, plan=${planName}`);
-    const result = await updateUserConsumers(
-      userId,
-      {
-        metadata: {
-          subscription_plan: planName,
-          subscription_status: "inactive",
-        },
-      },
-      context,
-    );
-    return jsonResponse({
-      ok: true,
-      event: eventType,
-      subscription_plan: planName,
-      subscription_status: "inactive",
-      ...result,
-    });
-  }
-
-  // --- Unhandled event type ---
-  context.log.info(`Ignoring unhandled Clerk event type: ${eventType}`);
-  return jsonResponse({ ok: true, event: eventType, ignored: true });
 }

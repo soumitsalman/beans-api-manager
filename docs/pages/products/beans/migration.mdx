@@ -10,11 +10,11 @@ Use the Beans Search API to discover public source material for research assista
 
 Use `GET /beans/search` with required `q` and an explicit `limit` from 1 to 100. Older `query` examples are stale. The current endpoint requires an explicit limit rather than applying a default.
 
-Supported controls include `from`, `to`, `include_domains`, `exclude_domains`, singular `language`, `regions`, and `entities`. Their semantics differ from Article filters. General search has no supported `content_type`, `include_keywords`, `score_threshold`, or cursor continuation. The formerly documented `/{content_type}/search` route is not available.
+Supported controls include `from`, `to`, `include_domains`, `exclude_domains`, singular `language`, `regions`, `entities`, and `full_content`. Their semantics differ from Article filters. General search has no supported `content_type`, `include_keywords`, `score_threshold`, or cursor continuation. The formerly documented `/{content_type}/search` route is not available.
 
 ## Adapt search response handling
 
-Search uses URL-identified records with `title`, `summary`, and available `content`. Optional fields include `published_at`, `author`, `image`, `tags`, `language`, `kind`, `site_name`, and `favicon`. Unknown dates are omitted. Do not assume `content_type`, a nested `source`, or UUIDs are returned by search.
+Search uses URL-identified records with `title` and `summary`. The `content` field is omitted by default (`full_content=false`). Add `full_content=true` to request available source text; `content` is still omitted when unavailable. Optional fields include `published_at`, `author`, `image`, `tags`, `language`, `kind`, `site_name`, and `favicon`. Unknown dates are omitted. Do not assume `content_type`, a nested `source`, or UUIDs are returned by search.
 
 The collection envelope remains `{data, pagination, meta}`. `pagination.num_results` counts the returned batch, and `pagination.next_cursor` is always null for search. Remove search pagination loops; Article feeds retain cursor continuation.
 
@@ -33,4 +33,4 @@ Precision depends on each route’s supported controls. Semantic matching is imp
 
 Coverage, freshness, and field availability vary by source and record. Retrieval does not grant redistribution, archival, or training rights; follow the [Third-Party Content Policy](https://cafecito.tech/docs/third-party-content-policy/).
 
-Health, Article detail, similar Articles, mentions, Sources, Stories, and discovery routes remain available. Authentication and free-tier limits are unchanged. Continue with the [search guide](/products/beans/search) or [workflows](/products/beans/scenarios).
+Health, Article detail, similar Articles, mentions, Sources, Stories, and discovery routes remain available. Authentication is unchanged. Current tier allowances are listed in [pricing and limits](/guides/pricing-limits). Continue with the [search guide](/products/beans/search) or [workflows](/products/beans/scenarios).

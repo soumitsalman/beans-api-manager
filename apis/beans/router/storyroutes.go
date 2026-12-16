@@ -156,7 +156,7 @@ func writeStoryArticles(c *gin.Context, items []ArticleDocument, limit int, next
 // @Produce json
 // @Param q query string false "Optional Story relevance query." maxlength(512)
 // @Param score_threshold query number false "Optional Story relevance threshold; requires q." minimum(0) maximum(0.999)
-// @Param content_type query string false "Filterable Article type. post is response-only and returns 400." Enums(blog,budget_document,contract,court_opinion,earnings_report,enacted_law,enforcement_action,financial_report,government_report,hearing,job,lawsuit,legislative_bill,legislative_proposal,legislative_record,news,official_statement,podcast,press_release,procurement_notice,regulation,research_paper,rulemaking_notice,sec_filing,site,technical_documentation,whitepaper)
+// @Param content_type query string false "Filter by one supported content type. Omit to leave content type unrestricted." Enums(announcement,blog,documentation,event_information,financial_report,government_report,job,legal_case,legislation_and_regulation,news,offering,podcast,procurement,repository,research,sec_filing)
 // @Param sources query []string false "Source UUIDs to include (CSV)." collectionFormat(csv)
 // @Param exclude_sources query []string false "Source UUIDs to exclude (CSV)." collectionFormat(csv)
 // @Param domains query []string false "Source domains to include (CSV)." collectionFormat(csv)
@@ -168,7 +168,7 @@ func writeStoryArticles(c *gin.Context, items []ArticleDocument, limit int, next
 // @Param entities query []string false "Entity values (CSV)." collectionFormat(csv)
 // @Param sentiments query []string false "Sentiment values (CSV)." collectionFormat(csv)
 // @Param tags query []string false "Normalized tag terms (CSV)." collectionFormat(csv)
-// @Param languages query []string false "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code." collectionFormat(csv)
+// @Param language query string false "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value." example(en)
 // @Param min_article_count query int false "Minimum Story Article count. Default 2." default(2) minimum(2)
 // @Param from query string false "UTC lower publication timestamp." format(date)
 // @Param to query string false "UTC upper publication timestamp." format(date)
@@ -238,7 +238,7 @@ func (r *Configuration) getStory(c *gin.Context) {
 // @Security BackendAPIKey
 // @Produce json
 // @Param id path string true "Story UUID." format(uuid)
-// @Param content_type query string false "Filterable Article type. post is response-only and returns 400." Enums(blog,budget_document,contract,court_opinion,earnings_report,enacted_law,enforcement_action,financial_report,government_report,hearing,job,lawsuit,legislative_bill,legislative_proposal,legislative_record,news,official_statement,podcast,press_release,procurement_notice,regulation,research_paper,rulemaking_notice,sec_filing,site,technical_documentation,whitepaper)
+// @Param content_type query string false "Filter by one supported content type. Omit to leave content type unrestricted." Enums(announcement,blog,documentation,event_information,financial_report,government_report,job,legal_case,legislation_and_regulation,news,offering,podcast,procurement,repository,research,sec_filing)
 // @Param sources query []string false "Source UUIDs to include (CSV)." collectionFormat(csv)
 // @Param exclude_sources query []string false "Source UUIDs to exclude (CSV)." collectionFormat(csv)
 // @Param domains query []string false "Source domains to include (CSV)." collectionFormat(csv)
@@ -250,7 +250,7 @@ func (r *Configuration) getStory(c *gin.Context) {
 // @Param entities query []string false "Entity values (CSV)." collectionFormat(csv)
 // @Param sentiments query []string false "Sentiment values (CSV)." collectionFormat(csv)
 // @Param tags query []string false "Normalized tag terms (CSV)." collectionFormat(csv)
-// @Param languages query []string false "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code." collectionFormat(csv)
+// @Param language query string false "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value." example(en)
 // @Param from query string false "UTC lower publication timestamp." format(date)
 // @Param to query string false "UTC upper publication timestamp." format(date)
 // @Param full_content query bool false "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy." default(false)

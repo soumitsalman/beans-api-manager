@@ -29,7 +29,8 @@ type SearchResult struct {
 	Created  time.Time `json:"published_at,omitzero"`
 	Title    string    `json:"title"`
 	Summary  string    `json:"summary"`
-	Content  string    `json:"content"`
+	// Content is available source text, included only when full_content=true and text is available.
+	Content  string    `json:"content,omitempty"`
 	Author   string    `json:"author,omitempty"`
 	Image    string    `json:"image,omitempty"`
 	Tags     []string  `json:"tags,omitempty"`

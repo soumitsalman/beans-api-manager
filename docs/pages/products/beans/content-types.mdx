@@ -1,0 +1,98 @@
+---
+sidebar_label: Content types
+title: Beans — Content Types
+description: Supported Beans content_type query values and what each type refers to.
+---
+
+Use `content_type` to select one type on `/beans/articles/latest`, `/beans/articles/trending`, `/beans/articles/{id}/similar`, `/beans/stories`, or `/beans/stories/{id}/articles`. REST requests and the corresponding MCP tools use the same values. Omit the parameter to leave content type unrestricted; responses can include historical types that are no longer supported as query values.
+
+`/beans/search` does not support this filter. The `/beans/news` feeds automatically select `news`.
+
+## Supported values
+
+### `news`
+
+News report covering a recent occurrence, public development or investigation. A journalist reports what happened, when and where, identifies the people and organizations involved, attributes statements to sources, quotes interviews, and provides factual context, verified findings and updates to an ongoing story.
+
+### `blog`
+
+Authored blog article, personal essay, newsletter, opinion column, review, commentary, analysis or tutorial. The writer explains an idea, shares an experience, evaluates something, develops an argument or teaches a technique through examples and step-by-step explanations in an editorial article.
+
+### `offering`
+
+Commercial product or service detail page. Describes a product, application, subscription or professional service, its features, specifications, benefits, pricing plans, availability, delivery and service scope. Invites customers to buy, subscribe, book a service, start a trial, request a demo or contact sales.
+
+### `procurement`
+
+Procurement solicitation, request for proposals, request for information, request for quotation, request for qualifications, invitation to tender, contract notice, signed contract or award notice. Identifies the issuing buyer, required goods or services, scope of work, eligibility, evaluation criteria, submission instructions, response deadline, selected supplier or contract terms.
+
+### `financial_report`
+
+Issuer financial statements, annual financial report, quarterly results or earnings release. Presents the organization's reporting period, revenue, operating expenses, profit, net income, earnings per share, cash flows, balance sheet, consolidated accounts, management discussion and financial outlook.
+
+### `sec_filing`
+
+SEC EDGAR filing or filing detail page with issuer name, CIK, accession number, form type, filing date and associated exhibits. Forms include 10-K annual reports, 10-Q quarterly reports, 8-K current reports, registration statements, proxy statements and ownership disclosures submitted to the Securities and Exchange Commission.
+
+### `announcement`
+
+Issued press release, official statement, public announcement or project release notice. The issuing organization announces a launch, appointment, partnership, milestone, availability, policy position or organizational update in its own voice, often with a release date, spokesperson quotation, organizational background and media contact details.
+
+### `legal_case`
+
+Judicial or administrative case document, court docket, lawsuit complaint, petition, motion, court order, opinion, judgment, settlement or case-specific enforcement action. Identifies parties, court or tribunal, case number, allegations, procedural history, requested relief, legal reasoning or disposition in a specific adjudicative proceeding.
+
+### `legislation_and_regulation`
+
+Legislative bill, proposed law, enacted statute, regulation, proposed rule, rulemaking notice, legislative record or hearing transcript. An authorized legislature or regulator establishes, amends, considers or explains generally applicable legal requirements, statutory provisions, public comment periods, effective dates and legislative or regulatory proceedings.
+
+### `government_report`
+
+Government agency report, public audit, official study, policy evaluation, statistical publication or government budget document. Presents an issuing public body's findings, methodology, public program performance, recommendations, expenditure estimates, appropriations proposals, revenue forecasts and budget tables.
+
+### `research`
+
+Original scholarly paper, research preprint, substantive whitepaper or paper abstract page. Presents a research question, authors, abstract, background, methods, experiments, evidence, results, limitations and conclusions, with citations, references, publication venue or a structured technical investigation.
+
+### `documentation`
+
+Maintained technical documentation, user manual, API reference, installation guide, configuration guide, factual reference or glossary. Organized by tasks, concepts or reference entries with commands, parameters, return values, definitions, usage examples, troubleshooting instructions and versioned guidance.
+
+### `repository`
+
+Software repository, package release or structured dataset publication and access page. Contains project or dataset identity, source files, README, releases, versions, license, installation commands, dependencies, download or clone instructions, data schema, columns, collection methodology and access links.
+
+### `job`
+
+Individual job opening with a role title, hiring employer, work location or remote arrangement, responsibilities, required qualifications, skills, experience, compensation, benefits, employment type and instructions or a form for submitting a job application.
+
+### `podcast`
+
+Individual podcast episode and episode detail page. Names the show, episode title or number, hosts and guests, publication date and duration, with a listening player, episode audio or video, show notes, transcript, chapter timestamps and discussion of the episode's topics.
+
+### `event_information`
+
+Specific conference, webinar, meetup, concert, workshop, exhibition or other event detail page. Identifies the event name, organizer, date, start and end times, time zone, physical venue or online attendance link, speakers, agenda, ticket prices, registration deadline and attendance instructions.
+
+## Request example
+
+```bash
+curl -sS --get "https://api.cafecito.tech/beans/articles/latest" \
+  -H "Authorization: Bearer YOUR-API-KEY" \
+  --data-urlencode "content_type=announcement" \
+  --data-urlencode "limit=5"
+```
+
+A matching Article has `"content_type": "announcement"`. Collections use the standard `{data, pagination, meta}` envelope. An empty collection is valid:
+
+```json
+{
+  "data": [],
+  "pagination": {"limit": 5, "next_cursor": null, "num_results": 0},
+  "meta": {"as_of": "2026-12-16T12:00:00Z"}
+}
+```
+
+Send one exact value from the list above; unsupported values return HTTP 400 on routes that accept the filter. Coverage and field availability vary by source, content type, and jurisdiction. A type label does not establish that a claim is verified.
+
+[Beans overview](/products/beans) · [API reference](/api/beans)

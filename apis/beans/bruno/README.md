@@ -29,3 +29,5 @@ Folders follow the backend route groups: Articles (`/articles` and `/news`), Hea
 The `preview` folder calls internal backend paths under `/preview`. Those routes are not in the public OpenAPI or portal docs.
 
 Search uses `/search?q=...&limit=5`, URL-based structured results, and no continuation. Send q and limit explicitly. Domain/date controls and language/region/entity hints differ from Article filters.
+
+Supported `content_type` query values: `announcement`, `blog`, `documentation`, `event_information`, `financial_report`, `government_report`, `job`, `legal_case`, `legislation_and_regulation`, `news`, `offering`, `podcast`, `procurement`, `repository`, `research`, `sec_filing`. Send one exact value; omit it to leave the type unrestricted. Definitions: [Beans content types](../../../docs/pages/products/beans/content-types.mdx).

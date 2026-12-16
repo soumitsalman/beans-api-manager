@@ -17,7 +17,7 @@ http:
     - name: limit
       value: "20"
       type: query
-    - name: languages
+    - name: language
       value: en,es
       type: query
       disabled: true
@@ -197,7 +197,7 @@ docs: >-
 
   Request parameters: id is required; Article filters include content_type,
   sources, domains, authors, categories, regions, entities, sentiments, tags,
-  languages, from, to, and full_content; limit is 1-100; cursor continues the same request.
+  language, from, to, and full_content; limit is 1-100; cursor continues the same request.
 
   Do not use when: related reading is sufficient without Story membership; use
   GET /articles/{id}/similar for similarity results.

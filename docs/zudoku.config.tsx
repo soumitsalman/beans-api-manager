@@ -189,6 +189,7 @@ const config: ZudokuConfig = {
               items: [
                 { type: "doc", file: "products/beans/overview", path: "/products/beans" },
                 { type: "doc", file: "products/beans/search", path: "/products/beans/search" },
+                { type: "doc", file: "products/beans/content-types", path: "/products/beans/content-types" },
                 { type: "doc", file: "products/beans/faq", path: "/products/beans/faq" },
                 { type: "doc", file: "products/beans/scenarios", path: "/products/beans/scenarios" },
                 { type: "doc", file: "products/beans/migration", path: "/products/beans/migration" },
@@ -323,20 +324,13 @@ const config: ZudokuConfig = {
     : undefined,
   apiKeys: {
     enabled: Boolean(clerkPubKey),
-    createKey: async ({ apiKey, context, auth }) => {
+    createKey: async ({ apiKey, context }) => {
       const createApiKeyRequest = new Request(
         serverUrl + "/v1/developer/api-key",
         {
           method: "POST",
           body: JSON.stringify({
             ...apiKey,
-            email: auth.profile?.email,
-            metadata: {
-              userId: auth.profile?.sub,
-              name: auth.profile?.name,
-              subscription_plan: auth.profile?.subscription_plan,
-              subscription_status: auth.profile?.subscription_status,
-            },
           }),
           headers: {
             "Content-Type": "application/json",

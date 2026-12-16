@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/news/latest?tags=startups&languages=en,es"
+  url: "{{baseUrl}}/news/latest?tags=startups&language=en"
   params:
     - name: tags
       value: startups
@@ -20,7 +20,7 @@ http:
       value: "true"
       type: query
       disabled: true
-    - name: languages
+    - name: language
       value: en,es
       type: query
   auth: inherit

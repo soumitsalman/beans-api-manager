@@ -1,19 +1,19 @@
 ---
 title: "Pricing and Limits"
-description: Ongoing free-tier rate limits and monthly quotas for Cafecito REST APIs and MCP servers.
+description: Per-suite Free, Plus, and Premium limits for Cafecito REST APIs and MCP servers.
 ---
 
-**Last updated:** 2026-08-25
+**Last updated:** 2026-12-16
 
-All Cafecito products are currently available as free tier. When paid services are introduced, applicable pricing, billing, renewal, cancellation, refund, tax, and additional contract terms will be presented before purchase.
+Beans and Espresso each have an independently assigned tier. Only Free is enabled by default for now. Plus and Premium are being rolled out on a per-customer basis. For Beans Plus or Premium limits, email [support@cafecito.tech](mailto:support@cafecito.tech). There is no paid self-service signup.
 
-| | |
-| --- | --- |
-| **Price** | $0 |
-| **Rate limit** | 100 requests per minute |
-| **Monthly quota** | 50,000 requests per month |
+| Tier | Requests per minute | Requests per month |
+| --- | ---: | ---: |
+| Free | 100 | 5,000 |
+| Plus | 1,000 | 50,000 |
+| Premium | 10,000 | 500,000 |
 
-Limits apply **per authenticated user**, not per API key. Every key you create shares the same 100/min and 50,000/month budget. REST and MCP calls use **the same meter**.
+Limits apply **per authenticated user, per API suite**, not per API key. All your keys share one Beans budget and a separate Espresso budget. REST and MCP calls share the budget for their suite. A Beans promotion does not change your Espresso tier or allowances. These tiers apply only to Beans and Espresso.
 
 ## What is included
 
@@ -27,14 +27,14 @@ Limits apply **per authenticated user**, not per API key. Every key you create s
 
 - Each successful API or MCP call counts as one request, regardless of payload size or `num_results`.
 - Empty successful collections (`200` with `data: []`) count.
-- REST and MCP share the user meter.
 - **Not metered:** public `/health` checks, authenticated `Discovery` routes and API-key creation in the portal.
 - **Not metered:** HTTP `4xx` and `5xx` responses.
+- Monthly quotas reset on the monthly anniversary of your first metered call in each suite, at the same time. If that day does not exist in a month, the reset falls on its last day.
+- Changing tiers changes the allowance without resetting the current period's usage. After a downgrade, calls may be blocked if usage already exceeds the new allowance.
+- Tier changes can take up to five minutes to apply after synchronization.
 
-When the per-minute limit is exceeded, the gateway returns HTTP `429`. When the monthly quota is exhausted, further authenticated calls return `429` until the next monthly window. There is no soft overage.
-
-The free-tier numbers on this page apply now. They do not create a promise that a limit, feature, or free-tier offering will remain available.
+When the per-minute limit is exceeded, the API returns HTTP `429`. When the monthly quota is exhausted, further metered calls return `429` until the next monthly window or an allowance increase. There is no soft overage.
 
 ## If you hit a limit
 
-Back off on `429` as described in [API conventions](/guides/api-conventions). For operational recovery, see [Troubleshooting](/guides/troubleshooting).
+Back off on `429` as described in [API conventions](/guides/api-conventions). For operational recovery, see [Troubleshooting](/guides/troubleshooting). For Beans Plus or Premium limits, email [support@cafecito.tech](mailto:support@cafecito.tech).

@@ -42,15 +42,28 @@ for item in response.json()["data"]:
     print(item["title"], item["url"])
 ```
 
+To request available source text, add `full_content=true`:
+
+```bash
+curl -sS --get "https://api.cafecito.tech/beans/search" \
+  -H "Authorization: Bearer YOUR-API-KEY" \
+  --data-urlencode "q=semiconductor supply pressure" \
+  --data-urlencode "limit=5" \
+  --data-urlencode "full_content=true"
+```
+
+When text is available, a record may then include `"content": "Available source text"`.
+
 ## Supported query controls
 
 | Parameter | Behavior |
 |---|---|
 | `q` | Required query text, up to 2048 characters; semantic matching does not guarantee exact keywords |
+| `full_content` | Optional boolean, default `false`. Set `true` to include available source text in `content`; otherwise `content` is omitted |
 | `limit` | Send explicitly; integer from 1 to 100. The current endpoint rejects an omitted limit |
 | `from`, `to` | Optional publication dates in YYYY-MM-DD form; `to` includes the selected day in UTC and must not precede `from` |
 | `include_domains`, `exclude_domains` | CSV domain lists, where supported |
-| `language` | A single language hint; support varies |
+| `language` | One two-letter [ISO 639-1 language code](https://www.loc.gov/standards/iso639-2/php/code_list.php), such as `en`, `es`, or `zh`; support varies |
 | `regions` | CSV location hints; interpretation varies |
 | `entities` | CSV terms that help express query intent; they are not strict entity filters on general search |
 
@@ -66,7 +79,6 @@ Illustrative response; this is not a guaranteed live result set:
     "url": "https://example.com/report",
     "title": "Supply report",
     "summary": "Available summary",
-    "content": "Available source text",
     "published_at": "2026-12-10T08:00:00Z",
     "site_name": "Example"
   }],
@@ -75,13 +87,13 @@ Illustrative response; this is not a guaranteed live result set:
 }
 ```
 
-Search records expose `url`, `title`, `summary`, and `content`; text can be empty when unavailable. Optional fields include `published_at`, `author`, `image`, `tags`, `language`, `kind`, `site_name`, and `favicon`. Unknown publication dates are omitted. Search does not return Article or Source UUIDs, a nested `source` object, or the Article field `content_type`.
+Search records expose `url`, `title`, and `summary`; text can be empty when unavailable. The `content` field is omitted by default and when `full_content=false`. Set `full_content=true` to include available source text; `content` is still omitted when no text is available. Optional fields include `published_at`, `author`, `image`, `tags`, `language`, `kind`, `site_name`, and `favicon`. Unknown publication dates are omitted. Search does not return Article or Source UUIDs, a nested `source` object, or the Article field `content_type`.
 
 Use `pagination.num_results` for the number returned, not a total match count. Search always returns `pagination.next_cursor: null`; it provides one batch rather than a sequence of pages. A successful empty search returns HTTP 200 with `data: []`. Invalid required values or dates return HTTP 400; a failed search can return HTTP 500. Follow [retry guidance](/guides/api-conventions).
 
 ## Choose search or an Article feed
 
-General search supports broad discovery. Article feeds provide supported content-type and metadata filtering, UUIDs, and cursor continuation. Use `/beans/articles/latest?content_type=lawsuit&limit=5` for available lawsuit Articles, or `/beans/news/latest?limit=5` for a news-only feed. A general search URL cannot be substituted for an Article UUID.
+General search supports broad discovery. Article feeds provide supported content-type and metadata filtering, UUIDs, and cursor continuation. Use `/beans/articles/latest?content_type=legal_case&limit=5` for available legal case Articles, or `/beans/news/latest?limit=5` for a news-only feed. A general search URL cannot be substituted for an Article UUID.
 
 Coverage, freshness, and field availability vary by source and record. Retrieval does not grant redistribution, archival, or training rights; follow the [Third-Party Content Policy](https://cafecito.tech/docs/third-party-content-policy/).
 

@@ -55,11 +55,13 @@
         "export": "QuotaInboundPolicy",
         "module": "$import(@zuplo/runtime)",
         "options": {
-          "allowances": {
-            "requests": 50000
-          },
           "period": "monthly",
-          "quotaBy": "user",
+          "quotaAnchorMode": "first-api-call",
+          "quotaBy": "function",
+          "identifier": {
+            "module": "$import(./modules/tiered-quota)",
+            "getQuotaDetailExport": "getQuotaDetail"
+          },
           "quotaOnStatusCodes": "200-399"
         }
       },

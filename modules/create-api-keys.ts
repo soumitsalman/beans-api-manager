@@ -1,54 +1,46 @@
-import { ZuploContext, ZuploRequest, environment } from "@zuplo/runtime";
-
-const accountName = environment.ZUPLO_ACCOUNT_NAME;
-const bucketName = environment.ZUPLO_API_KEY_SERVICE_BUCKET_NAME;
+import { type ZuploContext, type ZuploRequest, environment } from "@zuplo/runtime";
+import { ClerkUserNotFoundError, getClerkUser } from "./clerk-user";
 
 export default async function (request: ZuploRequest, context: ZuploContext) {
-    const sub = request.user?.sub;
-    const body = await request.json();
-    const email = body.email;
-    const subscriptionPlan = body.metadata?.subscription_plan ?? "free";
-    const subscriptionStatus = body.metadata?.subscription_status ??
-        (subscriptionPlan === "free" ? "active" : "inactive");
+  const sub = request.user?.sub;
+  if (!sub) return new Response("Unauthorized", { status: 401 });
 
-    if (!sub || !email) {
-        context.log.error("Failed to create API key: Missing user info.");
-        return new Response("Failed to create API key: Missing user info.", { status: 404 });
+  let body: { description?: string };
+  try {
+    body = await request.json();
+    if (!body || typeof body !== "object" || Array.isArray(body) ||
+        (body.description !== undefined && typeof body.description !== "string")) {
+      return new Response("Invalid request", { status: 400 });
     }
+  } catch {
+    return new Response("Invalid request", { status: 400 });
+  }
 
-    context.log.info("Creating API key for user:", sub);
-    context.log.info("Request body:", JSON.stringify(body));
+  try {
+    const user = await getClerkUser(sub);
+    if (!user.email) return new Response("Primary email required", { status: 400 });
     const response = await fetch(
-        `https://dev.zuplo.com/v1/accounts/${accountName}/key-buckets/${bucketName}/consumers?with-api-key=true`,
-        {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${environment.ZAPI_DEVELOPER_API_KEY}`,
-            },
-            body: JSON.stringify({
-                name: crypto.randomUUID(),
-                managers: [
-                    { email: email, sub: sub },
-                ],
-                description: body.description ?? "API Key",
-                tags: {
-                    sub: sub,
-                    email: email,
-                },
-                metadata: {
-                    subscription_plan: subscriptionPlan,
-                    subscription_status: subscriptionStatus,
-                },
-            }),
-        }
+      `https://dev.zuplo.com/v1/accounts/${environment.ZUPLO_ACCOUNT_NAME}/key-buckets/${environment.ZUPLO_API_KEY_SERVICE_BUCKET_NAME}/consumers?with-api-key=true`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${environment.ZAPI_DEVELOPER_API_KEY}`,
+        },
+        body: JSON.stringify({
+          name: crypto.randomUUID(),
+          managers: [{ email: user.email, sub }],
+          description: body.description ?? "API Key",
+          tags: { sub, email: user.email },
+          metadata: { clerk_user_id: sub, subscription_plan: user.subscription_plan },
+        }),
+      },
     );
-
-    if (!response.ok) {
-        const error = await response.text();
-        context.log.error("Failed to create API key:", error);
-        return new Response(error, { status: response.status });
-    }
-
+    if (!response.ok) throw new Error(`Consumer creation failed (${response.status})`);
     return response.json();
+  } catch (err) {
+    if (err instanceof ClerkUserNotFoundError) return new Response("Unauthorized", { status: 401 });
+    context.log.error("Failed to create API key", err);
+    return new Response("Service unavailable; retry.", { status: 503 });
+  }
 }

@@ -17,7 +17,7 @@ Use filtered Article feeds for an application's monitoring feature. Discover ava
 ```bash
 curl -sS --get "https://api.cafecito.tech/beans/articles/latest" \
   -H "Authorization: Bearer YOUR-API-KEY" \
-  --data-urlencode "content_type=press_release" \
+  --data-urlencode "content_type=announcement" \
   --data-urlencode "limit=5"
 ```
 
@@ -25,7 +25,7 @@ Poll with a fresh request to refresh the listing. Add an inclusive `from=2026-12
 
 ## Add focused external context to a vertical application
 
-Choose a supported `content_type` on `/beans/articles/latest` or `/beans/articles/trending`, such as `lawsuit`, `earnings_report`, or `research_paper`. Restrict sources or domains where appropriate and inspect publication dates. These selectors do not establish complete coverage of a market, jurisdiction, or document type. General search can broaden discovery but does not accept Article content-type filters.
+Choose a supported `content_type` on `/beans/articles/latest` or `/beans/articles/trending`, such as `legal_case`, `financial_report`, or `research`. Restrict sources or domains where appropriate and inspect publication dates. These selectors do not establish complete coverage of a market, jurisdiction, or document type. General search can broaden discovery but does not accept Article content-type filters.
 
 ## Run a scheduled briefing service
 

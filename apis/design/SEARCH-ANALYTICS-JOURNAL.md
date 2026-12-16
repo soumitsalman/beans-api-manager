@@ -1,5 +1,16 @@
 # Search analytics cache design
 
+| Field | Value |
+| --- | --- |
+| Status | target |
+| Authority | Internal design record; implementation is authoritative |
+| Audience | Backend maintainers |
+| Last verified | 2026-12-16 |
+| Owner | Backend maintainers |
+| Superseded by | n/a |
+
+Lifecycle classification reviewed on 2026-12-16; implementation claims below have not been revalidated.
+
 Record each completed search as one query row and each returned item as a separate result row linked by query ID. Append to local Vortex files regardless of S3 configuration. The caller runs `CacheResults` in a goroutine; the cache performs its work synchronously within that call.
 
 This is a design only. It follows [the lessons learned](analytics.md) and the existing [`SearchCache` interface](../cache/base.go).

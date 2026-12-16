@@ -12,7 +12,7 @@ Hosted at [developer.cafecito.tech](https://developer.cafecito.tech). Built on [
 | **Espresso** | Live | Espresso is a market and business intelligence API for discovering market actions, signals, and tracing concrete evidence. |
 | **Cortado** | Future | No public API |
 
-One API key authenticates every live product. There is no official SDK. Gateway: `https://api.cafecito.tech`. Limits: ongoing free tier, 100 requests/min and 50,000/month per user (see [Pricing and limits](pages/guides/pricing-limits.mdx)).
+One API key authenticates every live product. There is no official SDK. Gateway: `https://api.cafecito.tech`. Limits: Free 100 requests/min and 5,000/month per user per suite; Plus 1,000/min and 50,000/month; Premium 10,000/min and 500,000/month (see [Pricing and limits](pages/guides/pricing-limits.mdx)).
 
 Approved one-liners are on [Getting started](pages/start/overview.mdx).
 

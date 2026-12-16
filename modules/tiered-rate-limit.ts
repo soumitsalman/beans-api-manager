@@ -1,24 +1,11 @@
-import { ZuploContext, ZuploRequest } from "@zuplo/runtime";
-
-const FREE_REQUESTS_PER_MINUTE = 100;
-const BALLER_REQUESTS_PER_MINUTE = 1000;
+import type { ZuploContext, ZuploRequest } from "@zuplo/runtime";
+import { requestEntitlement } from "./subscription-plans";
 
 export function rateLimit(request: ZuploRequest, _context: ZuploContext) {
-  const sub = request.user?.sub;
-  const plan = (request.user?.data as Record<string, unknown> | undefined)
-    ?.subscription_plan;
-
-  if (plan === "baller" && sub) {
-    return {
-      key: sub,
-      requestsAllowed: BALLER_REQUESTS_PER_MINUTE,
-      timeWindowMinutes: 1,
-    };
-  }
-
+  const entitlement = requestEntitlement(request);
   return {
-    key: sub ?? "anonymous",
-    requestsAllowed: FREE_REQUESTS_PER_MINUTE,
+    key: entitlement.key,
+    requestsAllowed: entitlement.perMinute,
     timeWindowMinutes: 1,
   };
 }

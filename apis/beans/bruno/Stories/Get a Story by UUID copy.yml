@@ -7,9 +7,9 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/stories/:id?languages=en,es&content_type=blog"
+  url: "{{baseUrl}}/stories/:id?language=en,es&content_type=blog"
   params:
-    - name: languages
+    - name: language
       value: en,es
       type: query
     - name: content_type

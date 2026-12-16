@@ -26,7 +26,7 @@ curl -s --get "https://api.cafecito.tech/beans/news/latest" \
   -H "Authorization: Bearer YOUR-API-KEY"
 ~~~
 
-Use a separate key per application or environment and rotate a key if it leaks. All keys for the same user share the [free-tier meter](/guides/pricing-limits) (100 requests per minute and 50,000 per month; REST and MCP together).
+Use a separate key per application or environment and rotate a key if it leaks. All keys for the same user share a [budget per API suite](/guides/pricing-limits), with REST and MCP together. Beans and Espresso budgets and tiers are independent. Free includes 100 requests per minute and 5,000 per month for each suite.
 
 ## Next
 

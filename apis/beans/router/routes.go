@@ -93,7 +93,10 @@ func (p *articleFilters) createFilters(c *gin.Context, r *Configuration) (*db.Be
 		Entities:          utils.NormalizeTags(p.Entities),
 		Regions:           utils.NormalizeTags(p.Regions),
 		FullContent:       p.FullContent,
-		Languages:         utils.NormalizeTexts(p.Languages),
+	}
+	language := utils.NormalizeText(p.Language)
+	if language != "" {
+		filters.Languages = []string{language}
 	}
 	return &filters, nil
 }
@@ -254,8 +257,8 @@ func NewRouter(db *db.PGSack, embedder embedding.Embedder, api_keys map[string]s
 		c.Next()
 	}
 	protected.GET("/news/top-headlines", inject_content_type, responseCache.Wrap(config.getTopHeadlines))
-	protected.GET("/news/latest", inject_content_type, responseCache.Wrap(config.getLatestArticles))
-	protected.GET("/news/trending", inject_content_type, responseCache.Wrap(config.getTrendingArticles))
+	protected.GET("/news/latest", inject_content_type, responseCache.Wrap(config.getLatestNews))
+	protected.GET("/news/trending", inject_content_type, responseCache.Wrap(config.getTrendingNews))
 
 	// INDEXED ARTICLES routes
 	protected.GET("/articles/latest", responseCache.Wrap(config.getLatestArticles))

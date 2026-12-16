@@ -304,7 +304,7 @@ func TestSearchRouterExclusiveDBDispatch(t *testing.T) {
 		"/news/latest?limit=5",
 		"/news/trending?limit=5",
 		"/articles/latest?content_type=blog&limit=5",
-		"/articles/latest?content_type=press_release&limit=5",
+		"/articles/latest?content_type=announcement&limit=5",
 	} {
 		recorder := httptest.NewRecorder()
 		handler.ServeHTTP(recorder, httptest.NewRequest("GET", path, nil))

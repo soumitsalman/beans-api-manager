@@ -284,6 +284,8 @@ func assertExpectedArticle(t *testing.T, item map[string]any) {
 		"legislative_bill", "legislative_proposal", "legislative_record", "news", "official_statement",
 		"podcast", "post", "press_release", "procurement_notice", "regulation", "research_paper",
 		"rulemaking_notice", "sec_filing", "site", "technical_documentation", "whitepaper",
+		"announcement", "audio", "documentation", "event_information", "legal_case",
+		"legislation_and_regulation", "offering", "procurement", "repository", "research",
 	}, content_type)
 	assert.NotEmpty(t, item["title"])
 	assert.Contains(t, item, "summary")
@@ -581,7 +583,7 @@ func TestRouterFeedsAcceptLanguages(t *testing.T) {
 	for _, path := range []string{ROUTE_LATEST, ROUTE_TRENDING, ROUTE_HEADLINES, ROUTE_NEWS_LATEST, ROUTE_NEWS_TRENDING} {
 		t.Run(path, func(t *testing.T) {
 			params := url.Values{}
-			params.Set("languages", test_languages[0])
+			params.Set("language", test_languages[0])
 			params.Set("limit", "5")
 			status, body := routerGET(t, srv.URL, path, params)
 			printResponse(t, path+"_LANGUAGES_EN", body)
@@ -791,7 +793,7 @@ func TestRouterSearchIgnoresUnsupportedParameters(t *testing.T) {
 		"offset":       "5",
 		"page":         "2",
 		"sort":         "published_at",
-		"languages":    "en",
+		"language":     "en",
 	} {
 		t.Run(key, func(t *testing.T) {
 			params := url.Values{"q": {"technology"}}

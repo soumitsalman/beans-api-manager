@@ -3,12 +3,17 @@
 | Field | Value |
 | --- | --- |
 | Decision date | 2026-10-30 |
-| Status | Internal research specification; conditional opportunity, not a validated business or shipped roadmap |
+| Status | target (Internal research specification; conditional opportunity, not a validated business or shipped roadmap) |
 | Proposed offer | Evidence-qualified market Signals for software that produces recurring company and sector briefs |
 | Initial target | Small B2B competitive-intelligence software teams producing weekly, human-reviewed briefs from named company watchlists |
 | First decision | Test the existing API and sell the workflow only after demonstrating coverage and review-time value; do not build a broad intelligence platform |
 | Evidence | [Dated register](research/2026-10-30/espresso/EVIDENCE_REGISTER.md), preserved Exa and last30days outputs |
 | Method | Attached *Product and Business Idea Development Manual*: boundaries → behavior → applications → alternatives → objective/source of volume → target/economics → position → offer → price → distribution → experiments → evaluation |
+| Authority | Internal business proposal; not a public contract |
+| Audience | Product and engineering maintainers |
+| Last verified | 2026-10-30 |
+| Owner | Product owner |
+| Superseded by | n/a |
 
 ## 1. Business decision and its limits
 

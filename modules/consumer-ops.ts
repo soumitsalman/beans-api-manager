@@ -1,45 +1,30 @@
-import { ZuploContext, environment } from "@zuplo/runtime";
+import { type ZuploContext, environment } from "@zuplo/runtime";
+import { type Consumer, parseConsumerPage } from "./consumer-page";
 
 const accountName = environment.ZUPLO_ACCOUNT_NAME;
-const bucketName = environment.ZAPI_BUCKET_NAME;
+const bucketName = environment.ZUPLO_API_KEY_SERVICE_BUCKET_NAME;
 const apiKey = environment.ZAPI_DEVELOPER_API_KEY;
 const ZUPLO_API_BASE = `https://dev.zuplo.com/v1/accounts/${accountName}/key-buckets/${bucketName}`;
-
-interface Consumer {
-  id: string;
-  name: string;
-  tags?: Record<string, string>;
-  metadata?: Record<string, unknown>;
-}
-
-interface ListConsumersResponse {
-  data: Consumer[];
-  total: number;
-  limit: number;
-  offset: number;
-}
 
 /**
  * Lists all consumers whose `tags.sub` matches the given Clerk user ID.
  * Uses the Zuplo API server-side `tag.sub` query filter — no client-side filtering needed.
  */
-async function listConsumersBySub(
-  sub: string,
-  context: ZuploContext,
-): Promise<Consumer[]> {
-  const url = `${ZUPLO_API_BASE}/consumers?tag.sub=${encodeURIComponent(sub)}`;
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-  });
-
-  if (!response.ok) {
-    const error = await response.text();
-    context.log.error(`Failed to list consumers for sub=${sub}:`, error);
-    return [];
+async function listConsumersBySub(sub: string): Promise<Consumer[]> {
+  const consumers: Consumer[] = [];
+  let offset = 0;
+  while (true) {
+    const url = `${ZUPLO_API_BASE}/consumers?tag.sub=${encodeURIComponent(sub)}&limit=100&offset=${offset}`;
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`Consumer listing failed (${response.status})`);
+    const page = parseConsumerPage(await response.json(), offset);
+    consumers.push(...page.data);
+    if (page.nextOffset === null) return consumers;
+    offset = page.nextOffset;
   }
-
-  const body = (await response.json()) as ListConsumersResponse;
-  return body.data ?? [];
 }
 
 /**
@@ -50,7 +35,7 @@ export async function deleteUserConsumers(
   sub: string,
   context: ZuploContext,
 ): Promise<{ deleted: number; failed: number }> {
-  const consumers = await listConsumersBySub(sub, context);
+  const consumers = await listConsumersBySub(sub);
 
   if (consumers.length === 0) {
     context.log.info(`No consumers found for sub=${sub}; nothing to delete`);
@@ -62,15 +47,16 @@ export async function deleteUserConsumers(
 
   for (const consumer of consumers) {
     const response = await fetch(
-      `${ZUPLO_API_BASE}/consumers/${consumer.name}`,
+      `${ZUPLO_API_BASE}/consumers/${encodeURIComponent(consumer.name)}`,
       {
         method: "DELETE",
+        signal: AbortSignal.timeout(10_000),
         headers: { Authorization: `Bearer ${apiKey}` },
       },
     );
 
-    if (response.ok || response.status === 204) {
-      context.log.info(`Deleted consumer ${consumer.name}`);
+    if (response.ok || response.status === 404) {
+      context.log.info(`Deleted consumer ${encodeURIComponent(consumer.name)}`);
       deleted++;
     } else {
       const error = await response.text();
@@ -89,7 +75,7 @@ export async function deleteUserConsumers(
  * Updates tags and/or metadata on all API key consumers belonging to a given Clerk user.
  *
  * - `updates.tags` — merged into consumer tags (e.g. `{ email }`)
- * - `updates.metadata` — merged into consumer metadata (e.g. `{ subscription_plan, subscription_status }`)
+ * - `updates.metadata` — merged into consumer metadata (e.g. `{ clerk_user_id, subscription_plan }`)
  *
  * Returns a summary of how many were updated vs failed.
  */
@@ -101,7 +87,7 @@ export async function updateUserConsumers(
   },
   context: ZuploContext,
 ): Promise<{ updated: number; failed: number }> {
-  const consumers = await listConsumersBySub(sub, context);
+  const consumers = await listConsumersBySub(sub);
 
   if (consumers.length === 0) {
     context.log.info(
@@ -127,9 +113,10 @@ export async function updateUserConsumers(
     }
 
     const response = await fetch(
-      `${ZUPLO_API_BASE}/consumers/${consumer.name}`,
+      `${ZUPLO_API_BASE}/consumers/${encodeURIComponent(consumer.name)}`,
       {
         method: "PATCH",
+        signal: AbortSignal.timeout(10_000),
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${apiKey}`,
@@ -140,7 +127,7 @@ export async function updateUserConsumers(
 
     if (response.ok) {
       context.log.info(
-        `Updated consumer ${consumer.name}: ${JSON.stringify(patchBody)}`,
+        `Updated consumer ${encodeURIComponent(consumer.name)}`,
       );
       updated++;
     } else {

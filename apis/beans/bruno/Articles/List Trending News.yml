@@ -7,12 +7,12 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/news/trending?tags=politics&languages=en,es"
+  url: "{{baseUrl}}/news/trending?tags=politics&language=en"
   params:
     - name: tags
       value: politics
       type: query
-    - name: languages
+    - name: language
       value: en,es
       type: query
   auth: inherit

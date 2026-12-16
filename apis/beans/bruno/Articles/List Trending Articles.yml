@@ -7,19 +7,23 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/news/trending?tags=politics&languages=en,es&from=2026-12-07&q"
+  url: "{{baseUrl}}/news/trending?tags=politics&from=2026-12-07&full_content=true&limit=5"
   params:
     - name: tags
       value: politics
       type: query
-    - name: languages
-      value: en,es
+    - name: language
+      value: en
       type: query
+      disabled: true
     - name: from
       value: 2026-12-07
       type: query
-    - name: q
-      value: ""
+    - name: full_content
+      value: "true"
+      type: query
+    - name: limit
+      value: "5"
       type: query
   auth: inherit
 

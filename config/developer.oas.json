@@ -36,7 +36,7 @@
       },
       "post": {
         "summary": "Clerk Webhook",
-        "description": "Receives Clerk webhook events for user lifecycle changes (deletion, metadata updates). Syncs API key consumers accordingly.",
+        "description": "Receives user lifecycle events and synchronizes API key access.",
         "x-zuplo-route": {
           "corsPolicy": "none",
           "handler": {

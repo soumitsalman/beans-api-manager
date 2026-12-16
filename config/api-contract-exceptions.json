@@ -1,7 +1,7 @@
 {
   "description": "Reviewed, time-bounded exceptions for Swagger-to-gateway contract comparison. Do not list unexplained drift. Wave 2/4 must keep each entry explicit, owned, reasoned, and review-dated.",
   "authority": "gateway-contract-owner",
-  "last_reviewed_on": "2026-08-25",
+  "last_reviewed_on": "2026-12-16",
   "exceptions": [
     {
       "id": "beans-mcp-gateway-only",
@@ -13,8 +13,8 @@
       "intentional_difference": "MCP is a gateway-exported agent surface, not a backend Swagger path.",
       "owned_by": "gateway-contract-owner",
       "reason": "MCP tools are selected at the gateway. Backend Swagger documents REST routes without the product prefix.",
-      "reviewed_on": "2026-08-25",
-      "review_due": "2026-11-25"
+      "reviewed_on": "2026-12-16",
+      "review_due": "2027-03-16"
     },
     {
       "id": "espresso-mcp-gateway-only",
@@ -26,8 +26,8 @@
       "intentional_difference": "MCP is a gateway-exported agent surface, not a backend Swagger path.",
       "owned_by": "gateway-contract-owner",
       "reason": "MCP tools are selected at the gateway. Backend Swagger documents REST routes without the product prefix.",
-      "reviewed_on": "2026-08-25",
-      "review_due": "2026-11-25"
+      "reviewed_on": "2026-12-16",
+      "review_due": "2027-03-16"
     },
     {
       "id": "espresso-pagination-required-flags",
@@ -37,8 +37,8 @@
       "intentional_difference": "Gateway Pagination marks limit, next_cursor, and num_results required. Generated backend Swagger lists the same properties without a required array.",
       "owned_by": "gateway-contract-owner",
       "reason": "Public OAS is explicit about required pagination fields. Swaggo output currently omits required on router.Pagination even though the runtime envelope includes those keys.",
-      "reviewed_on": "2026-08-25",
-      "review_due": "2026-11-25"
+      "reviewed_on": "2026-12-16",
+      "review_due": "2027-03-16"
     },
     {
       "id": "beans-gateway-401",
@@ -48,8 +48,8 @@
       "intentional_difference": "HTTP 401 is issued by the Zuplo gateway for missing or invalid Bearer keys. Backend Swagger does not document 401 because the Go service does not authenticate public clients.",
       "owned_by": "gateway-contract-owner",
       "reason": "Gateway OpenAPI documents Zuplo RFC 7807 Problem Details for 401. Swaggo output only includes backend application errors.",
-      "reviewed_on": "2026-08-25",
-      "review_due": "2026-11-25"
+      "reviewed_on": "2026-12-16",
+      "review_due": "2027-03-16"
     },
     {
       "id": "beans-gateway-429",
@@ -59,8 +59,8 @@
       "intentional_difference": "HTTP 429 is issued by the Zuplo gateway for per-minute rate limits and monthly quota. Backend Swagger does not document 429 because the Go service does not enforce those limits.",
       "owned_by": "gateway-contract-owner",
       "reason": "Gateway OpenAPI documents Zuplo RFC 7807 Problem Details for 429. Swaggo output only includes backend application errors.",
-      "reviewed_on": "2026-08-25",
-      "review_due": "2026-11-25"
+      "reviewed_on": "2026-12-16",
+      "review_due": "2027-03-16"
     },
     {
       "id": "espresso-gateway-401",
@@ -70,8 +70,8 @@
       "intentional_difference": "HTTP 401 is issued by the Zuplo gateway for missing or invalid Bearer keys. Backend Swagger does not document 401 because the Go service does not authenticate public clients.",
       "owned_by": "gateway-contract-owner",
       "reason": "Gateway OpenAPI documents Zuplo RFC 7807 Problem Details for 401. Swaggo output only includes backend application errors.",
-      "reviewed_on": "2026-08-25",
-      "review_due": "2026-11-25"
+      "reviewed_on": "2026-12-16",
+      "review_due": "2027-03-16"
     },
     {
       "id": "espresso-gateway-429",
@@ -81,8 +81,8 @@
       "intentional_difference": "HTTP 429 is issued by the Zuplo gateway for per-minute rate limits and monthly quota. Backend Swagger does not document 429 because the Go service does not enforce those limits.",
       "owned_by": "gateway-contract-owner",
       "reason": "Gateway OpenAPI documents Zuplo RFC 7807 Problem Details for 429. Swaggo output only includes backend application errors.",
-      "reviewed_on": "2026-08-25",
-      "review_due": "2026-11-25"
+      "reviewed_on": "2026-12-16",
+      "review_due": "2027-03-16"
     }
   ]
 }

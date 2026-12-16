@@ -61,36 +61,25 @@ const docTemplate = `{
                     },
                     {
                         "enum": [
+                            "announcement",
                             "blog",
-                            "budget_document",
-                            "contract",
-                            "court_opinion",
-                            "earnings_report",
-                            "enacted_law",
-                            "enforcement_action",
+                            "documentation",
+                            "event_information",
                             "financial_report",
                             "government_report",
-                            "hearing",
                             "job",
-                            "lawsuit",
-                            "legislative_bill",
-                            "legislative_proposal",
-                            "legislative_record",
+                            "legal_case",
+                            "legislation_and_regulation",
                             "news",
-                            "official_statement",
+                            "offering",
                             "podcast",
-                            "press_release",
-                            "procurement_notice",
-                            "regulation",
-                            "research_paper",
-                            "rulemaking_notice",
-                            "sec_filing",
-                            "site",
-                            "technical_documentation",
-                            "whitepaper"
+                            "procurement",
+                            "repository",
+                            "research",
+                            "sec_filing"
                         ],
                         "type": "string",
-                        "description": "Filterable Article type.",
+                        "description": "Filter by one supported content type. Omit to leave content type unrestricted.",
                         "name": "content_type",
                         "in": "query"
                     },
@@ -205,13 +194,10 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-                        "name": "languages",
+                        "type": "string",
+                        "example": "en",
+                        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value.",
+                        "name": "language",
                         "in": "query"
                     },
                     {
@@ -300,36 +286,25 @@ const docTemplate = `{
                     },
                     {
                         "enum": [
+                            "announcement",
                             "blog",
-                            "budget_document",
-                            "contract",
-                            "court_opinion",
-                            "earnings_report",
-                            "enacted_law",
-                            "enforcement_action",
+                            "documentation",
+                            "event_information",
                             "financial_report",
                             "government_report",
-                            "hearing",
                             "job",
-                            "lawsuit",
-                            "legislative_bill",
-                            "legislative_proposal",
-                            "legislative_record",
+                            "legal_case",
+                            "legislation_and_regulation",
                             "news",
-                            "official_statement",
+                            "offering",
                             "podcast",
-                            "press_release",
-                            "procurement_notice",
-                            "regulation",
-                            "research_paper",
-                            "rulemaking_notice",
-                            "sec_filing",
-                            "site",
-                            "technical_documentation",
-                            "whitepaper"
+                            "procurement",
+                            "repository",
+                            "research",
+                            "sec_filing"
                         ],
                         "type": "string",
-                        "description": "Filterable Article type.",
+                        "description": "Filter by one supported content type. Omit to leave content type unrestricted.",
                         "name": "content_type",
                         "in": "query"
                     },
@@ -444,13 +419,10 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-                        "name": "languages",
+                        "type": "string",
+                        "example": "en",
+                        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value.",
+                        "name": "language",
                         "in": "query"
                     },
                     {
@@ -689,36 +661,25 @@ const docTemplate = `{
                     },
                     {
                         "enum": [
+                            "announcement",
                             "blog",
-                            "budget_document",
-                            "contract",
-                            "court_opinion",
-                            "earnings_report",
-                            "enacted_law",
-                            "enforcement_action",
+                            "documentation",
+                            "event_information",
                             "financial_report",
                             "government_report",
-                            "hearing",
                             "job",
-                            "lawsuit",
-                            "legislative_bill",
-                            "legislative_proposal",
-                            "legislative_record",
+                            "legal_case",
+                            "legislation_and_regulation",
                             "news",
-                            "official_statement",
+                            "offering",
                             "podcast",
-                            "press_release",
-                            "procurement_notice",
-                            "regulation",
-                            "research_paper",
-                            "rulemaking_notice",
-                            "sec_filing",
-                            "site",
-                            "technical_documentation",
-                            "whitepaper"
+                            "procurement",
+                            "repository",
+                            "research",
+                            "sec_filing"
                         ],
                         "type": "string",
-                        "description": "Filterable Article type. post is response-only and returns 400.",
+                        "description": "Filter by one supported content type. Omit to leave content type unrestricted.",
                         "name": "content_type",
                         "in": "query"
                     },
@@ -833,13 +794,10 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-                        "name": "languages",
+                        "type": "string",
+                        "example": "en",
+                        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value.",
+                        "name": "language",
                         "in": "query"
                     },
                     {
@@ -1052,6 +1010,207 @@ const docTemplate = `{
                 }
             }
         },
+        "/news/latest": {
+            "get": {
+                "security": [
+                    {
+                        "BackendAPIKey": []
+                    }
+                ],
+                "description": "Returns Articles ordered newest first. Optional from sets the starting publication date. No to filter is supported because latest and trending are continuously updating feeds.\nOnly news Articles are returned.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Articles"
+                ],
+                "summary": "List latest News",
+                "operationId": "getLatestNews",
+                "parameters": [
+                    {
+                        "maxLength": 2048,
+                        "type": "string",
+                        "description": "Optional fuzzy semantic query; matches meaning, not exact keywords. For specific filtering, combine tags, entities, and regions. score_threshold is optional and recommended for better precision.",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Inclusive UTC publication-date lower bound, YYYY-MM-DD. No to parameter: latest and trending are continuously updating feeds.",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 0.999,
+                        "minimum": 0,
+                        "type": "number",
+                        "description": "Optional semantic relevance threshold; recommended with q for better precision.",
+                        "name": "score_threshold",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Source UUIDs to include (CSV).",
+                        "name": "sources",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Source UUIDs to exclude (CSV).",
+                        "name": "exclude_sources",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Source domains to include (CSV).",
+                        "name": "domains",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Source domains to exclude (CSV).",
+                        "name": "exclude_domains",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Author text filters (CSV).",
+                        "name": "authors",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Category values (CSV).",
+                        "name": "categories",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Excluded category values (CSV).",
+                        "name": "exclude_categories",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Region values (CSV).",
+                        "name": "regions",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Entity values (CSV).",
+                        "name": "entities",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Sentiment values (CSV).",
+                        "name": "sentiments",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Normalized tag terms (CSV).",
+                        "name": "tags",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "en",
+                        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value.",
+                        "name": "language",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy.",
+                        "name": "full_content",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Maximum records per page. Default 20, max 100.",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Opaque continuation token from pagination.next_cursor. Send it unchanged.",
+                        "name": "cursor",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ArticleCollectionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid parameters",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Service unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/news/top-headlines": {
             "get": {
                 "security": [
@@ -1195,13 +1354,211 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "type": "string",
+                        "example": "en",
+                        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value.",
+                        "name": "language",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Request available body content. Availability does not grant republication, redistribution, archival, training, or other downstream rights; preserve the canonical URL and follow the Third-Party Content and Attribution Policy.",
+                        "name": "full_content",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 100,
+                        "minimum": 1,
+                        "type": "integer",
+                        "default": 20,
+                        "description": "Maximum records per page. Default 20, max 100.",
+                        "name": "limit",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "Opaque continuation token from pagination.next_cursor. Send it unchanged.",
+                        "name": "cursor",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#/definitions/router.ArticleCollectionResponse"
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid parameters",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    },
+                    "500": {
+                        "description": "Service unavailable",
+                        "schema": {
+                            "$ref": "#/definitions/router.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/news/trending": {
+            "get": {
+                "security": [
+                    {
+                        "BackendAPIKey": []
+                    }
+                ],
+                "description": "Returns attention-ranked Articles with trend metrics when available. Optional from sets the starting publication date. No to filter is supported because latest and trending are continuously updating feeds.\nOnly news Articles are returned.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Articles"
+                ],
+                "summary": "List trending News",
+                "operationId": "getTrendingNews",
+                "parameters": [
+                    {
+                        "maxLength": 2048,
+                        "type": "string",
+                        "description": "Optional fuzzy semantic query; matches meaning, not exact keywords. For specific filtering, combine tags, entities, and regions. score_threshold is optional and recommended for better precision.",
+                        "name": "q",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Inclusive UTC publication-date lower bound, YYYY-MM-DD. No to parameter: latest and trending are continuously updating feeds.",
+                        "name": "from",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 0.999,
+                        "minimum": 0,
+                        "type": "number",
+                        "description": "Optional semantic relevance threshold; recommended with q for better precision.",
+                        "name": "score_threshold",
+                        "in": "query"
+                    },
+                    {
                         "type": "array",
                         "items": {
                             "type": "string"
                         },
                         "collectionFormat": "csv",
-                        "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-                        "name": "languages",
+                        "description": "Source UUIDs to include (CSV).",
+                        "name": "sources",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Source UUIDs to exclude (CSV).",
+                        "name": "exclude_sources",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Source domains to include (CSV).",
+                        "name": "domains",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Source domains to exclude (CSV).",
+                        "name": "exclude_domains",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Author text filters (CSV).",
+                        "name": "authors",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Category values (CSV).",
+                        "name": "categories",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Excluded category values (CSV).",
+                        "name": "exclude_categories",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Region values (CSV).",
+                        "name": "regions",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Entity values (CSV).",
+                        "name": "entities",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Sentiment values (CSV).",
+                        "name": "sentiments",
+                        "in": "query"
+                    },
+                    {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "collectionFormat": "csv",
+                        "description": "Normalized tag terms (CSV).",
+                        "name": "tags",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "example": "en",
+                        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, zh). Stored language must exactly match this value.",
+                        "name": "language",
                         "in": "query"
                     },
                     {
@@ -1318,7 +1675,7 @@ const docTemplate = `{
                         "BackendAPIKey": []
                     }
                 ],
-                "description": "General public-information search for applications. Returns one batch of URL-identified records with available text and metadata. Domain, date, language, and region support varies. Entities help express query intent. No content-type filter or cursor continuation is provided; pagination.next_cursor is always null.",
+                "description": "General public-information search for applications. Returns one batch of URL-identified records with available text and metadata. The content field is omitted by default; set full_content=true to request available source text. Domain, date, language, and region support varies. Entities help express query intent. No content-type filter or cursor continuation is provided; pagination.next_cursor is always null.",
                 "produces": [
                     "application/json"
                 ],
@@ -1394,6 +1751,13 @@ const docTemplate = `{
                         "collectionFormat": "csv",
                         "description": "Entity terms (CSV) that help express query intent; not strict entity filtering.",
                         "name": "entities",
+                        "in": "query"
+                    },
+                    {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Include available source text in content. Defaults to false, which omits content; content is also omitted when unavailable.",
+                        "name": "full_content",
                         "in": "query"
                     },
                     {
@@ -1660,36 +2024,25 @@ const docTemplate = `{
                     },
                     {
                         "enum": [
+                            "announcement",
                             "blog",
-                            "budget_document",
-                            "contract",
-                            "court_opinion",
-                            "earnings_report",
-                            "enacted_law",
-                            "enforcement_action",
+                            "documentation",
+                            "event_information",
                             "financial_report",
                             "government_report",
-                            "hearing",
                             "job",
-                            "lawsuit",
-                            "legislative_bill",
-                            "legislative_proposal",
-                            "legislative_record",
+                            "legal_case",
+                            "legislation_and_regulation",
                             "news",
-                            "official_statement",
+                            "offering",
                             "podcast",
-                            "press_release",
-                            "procurement_notice",
-                            "regulation",
-                            "research_paper",
-                            "rulemaking_notice",
-                            "sec_filing",
-                            "site",
-                            "technical_documentation",
-                            "whitepaper"
+                            "procurement",
+                            "repository",
+                            "research",
+                            "sec_filing"
                         ],
                         "type": "string",
-                        "description": "Filterable Article type. post is response-only and returns 400.",
+                        "description": "Filter by one supported content type. Omit to leave content type unrestricted.",
                         "name": "content_type",
                         "in": "query"
                     },
@@ -1804,13 +2157,10 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-                        "name": "languages",
+                        "type": "string",
+                        "example": "en",
+                        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+                        "name": "language",
                         "in": "query"
                     },
                     {
@@ -1954,36 +2304,25 @@ const docTemplate = `{
                     },
                     {
                         "enum": [
+                            "announcement",
                             "blog",
-                            "budget_document",
-                            "contract",
-                            "court_opinion",
-                            "earnings_report",
-                            "enacted_law",
-                            "enforcement_action",
+                            "documentation",
+                            "event_information",
                             "financial_report",
                             "government_report",
-                            "hearing",
                             "job",
-                            "lawsuit",
-                            "legislative_bill",
-                            "legislative_proposal",
-                            "legislative_record",
+                            "legal_case",
+                            "legislation_and_regulation",
                             "news",
-                            "official_statement",
+                            "offering",
                             "podcast",
-                            "press_release",
-                            "procurement_notice",
-                            "regulation",
-                            "research_paper",
-                            "rulemaking_notice",
-                            "sec_filing",
-                            "site",
-                            "technical_documentation",
-                            "whitepaper"
+                            "procurement",
+                            "repository",
+                            "research",
+                            "sec_filing"
                         ],
                         "type": "string",
-                        "description": "Filterable Article type. post is response-only and returns 400.",
+                        "description": "Filter by one supported content type. Omit to leave content type unrestricted.",
                         "name": "content_type",
                         "in": "query"
                     },
@@ -2098,13 +2437,10 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
-                        "type": "array",
-                        "items": {
-                            "type": "string"
-                        },
-                        "collectionFormat": "csv",
-                        "description": "ISO 639 language codes to include (CSV). Any listed value matches. A stored language matches if it equals a listed code or starts with that code.",
-                        "name": "languages",
+                        "type": "string",
+                        "example": "en",
+                        "description": "Optional two-letter ISO 639-1 language code to include (for example, en, es, or zh). Stored language must exactly match this value.",
+                        "name": "language",
                         "in": "query"
                     },
                     {
@@ -2214,28 +2550,38 @@ const docTemplate = `{
                 "content_type": {
                     "type": "string",
                     "enum": [
+                        "announcement",
+                        "audio",
                         "blog",
                         "budget_document",
                         "contract",
                         "court_opinion",
+                        "documentation",
                         "earnings_report",
                         "enacted_law",
                         "enforcement_action",
+                        "event_information",
                         "financial_report",
                         "government_report",
                         "hearing",
                         "job",
                         "lawsuit",
+                        "legal_case",
+                        "legislation_and_regulation",
                         "legislative_bill",
                         "legislative_proposal",
                         "legislative_record",
                         "news",
+                        "offering",
                         "official_statement",
                         "podcast",
                         "post",
                         "press_release",
+                        "procurement",
                         "procurement_notice",
                         "regulation",
+                        "repository",
+                        "research",
                         "research_paper",
                         "rulemaking_notice",
                         "sec_filing",
@@ -2339,28 +2685,38 @@ const docTemplate = `{
                 "content_type": {
                     "type": "string",
                     "enum": [
+                        "announcement",
+                        "audio",
                         "blog",
                         "budget_document",
                         "contract",
                         "court_opinion",
+                        "documentation",
                         "earnings_report",
                         "enacted_law",
                         "enforcement_action",
+                        "event_information",
                         "financial_report",
                         "government_report",
                         "hearing",
                         "job",
                         "lawsuit",
+                        "legal_case",
+                        "legislation_and_regulation",
                         "legislative_bill",
                         "legislative_proposal",
                         "legislative_record",
                         "news",
+                        "offering",
                         "official_statement",
                         "podcast",
                         "post",
                         "press_release",
+                        "procurement",
                         "procurement_notice",
                         "regulation",
+                        "repository",
+                        "research",
                         "research_paper",
                         "rulemaking_notice",
                         "sec_filing",
@@ -2948,6 +3304,7 @@ const docTemplate = `{
                     "type": "string"
                 },
                 "content": {
+                    "description": "Content is available source text, included only when full_content=true and text is available.",
                     "type": "string"
                 },
                 "favicon": {

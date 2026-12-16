@@ -3,12 +3,15 @@
 | Field | Value |
 | --- | --- |
 | Decision date | 2026-10-30 |
-| Status | Conditional discovery specification; commercial demand unvalidated |
+| Status | target (Conditional discovery specification; commercial demand unvalidated) |
 | Decision | Test a narrow offer with the existing API before funding new retrieval features |
 | Initial target | Small technical teams building English-language B2B technology briefings or cited assistants for a defined publisher list |
 | Product boundary | Publisher information and coverage context; structured Events and interpreted Signals belong to Espresso |
 | Authority | Internal business proposal, not a public contract, price list, source license, or implementation authorization |
 | Owner | Product owner; technical and rights owners must be assigned before a pilot |
+| Audience | Product and engineering maintainers |
+| Last verified | 2026-10-30 |
+| Superseded by | n/a |
 
 ## 1. Decision and sufficient conjecture
 
