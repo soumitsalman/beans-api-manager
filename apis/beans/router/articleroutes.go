@@ -154,7 +154,7 @@ type ArticleDocument struct {
 	ID      uuid.UUID `json:"id" swaggertype:"string" format:"uuid"`
 	URL     string    `json:"url"`
 	Kind    string    `json:"content_type" enums:"announcement,audio,blog,budget_document,contract,court_opinion,documentation,earnings_report,enacted_law,enforcement_action,event_information,financial_report,government_report,hearing,job,lawsuit,legal_case,legislation_and_regulation,legislative_bill,legislative_proposal,legislative_record,news,offering,official_statement,podcast,post,press_release,procurement,procurement_notice,regulation,repository,research,research_paper,rulemaking_notice,sec_filing,site,technical_documentation,whitepaper"`
-	Created time.Time `json:"published_at" swaggertype:"string" format:"date-time"`
+	Created time.Time `json:"published_at,omitzero" swaggertype:"string" format:"date-time"`
 	Author  *string   `json:"author"`
 	// Image is the Article image URL; null when unavailable.
 	Image      *string         `json:"image"`

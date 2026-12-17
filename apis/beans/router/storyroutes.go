@@ -45,16 +45,12 @@ func (p *storySearchParams) createFilters(c *gin.Context, r *Configuration) (*db
 
 // StoryDocument is the canonical Story payload for B09 and B10.
 type StoryDocument struct {
-	// Canonical ID of the story
-	ID uuid.UUID `json:"id"`
-	// Title of a representative article
-	Title string `json:"title"`
-	// Summary of a representative article
-	Summary string `json:"summary,omitempty"`
-	// Image URL of a representative article
-	Image            string                   `json:"image,omitempty"`
-	FirstPublishedAt time.Time                `json:"first_published_at" swaggertype:"string" format:"date-time"`
-	LastPublishedAt  time.Time                `json:"last_published_at" swaggertype:"string" format:"date-time"`
+	ID               uuid.UUID                `json:"id"`                // Canonical ID of the story
+	Title            string                   `json:"title"`             // Title of a representative article
+	Summary          string                   `json:"summary,omitempty"` // Summary of a representative article
+	Image            string                   `json:"image,omitempty"`   // Image URL of a representative article
+	FirstPublishedAt time.Time                `json:"first_published_at,omitzero" swaggertype:"string" format:"date-time"`
+	LastPublishedAt  time.Time                `json:"last_published_at,omitzero" swaggertype:"string" format:"date-time"`
 	ArticleCount     int                      `json:"article_count"`
 	SourceCount      int                      `json:"source_count"`
 	Categories       []string                 `json:"categories"`
@@ -75,8 +71,8 @@ func toStoryDocument(story *db.Cluster) StoryDocument {
 		Title:            story.Title.String,
 		Summary:          story.Summary.String,
 		Image:            story.ImageUrl.String,
-		FirstPublishedAt: story.FirstCreated,
-		LastPublishedAt:  story.LastCreated,
+		FirstPublishedAt: story.FirstCreated.Time,
+		LastPublishedAt:  story.LastCreated.Time,
 		ArticleCount:     story.BeansCount,
 		SourceCount:      story.SourcesCount,
 		Categories:       story.Categories,

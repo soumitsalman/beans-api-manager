@@ -707,35 +707,36 @@ func (b *PGSack) QueryClusters(ctx context.Context, filters ClusterFilters, page
 
 const _CLUSTER_QUERY_TEMPLATE = `
 WITH
-	candidate_beans AS (%s),
-	candidate_clusters AS (%s),
-	stats AS (
+	candidate_beans AS MATERIALIZED (%s),
+	candidate_clusters AS MATERIALIZED (%s),
+	stats AS MATERIALIZED (
 		SELECT
-			b.cluster_id,
-			MIN(b.created) AS first_created,
-			MAX(b.created) AS last_created,
+			cluster_id,
+			MIN(created) AS first_created,
+			MAX(created) AS last_created,
 			COUNT(*) AS beans_count,
-			COUNT(DISTINCT b.source_id) AS sources_count,
-			MAX(b.trend_score) AS trend_score,
-			SUM(COALESCE(b.mentions, 0)) AS mentions,
-			SUM(COALESCE(b.comments, 0)) AS comments,
-			SUM(COALESCE(b.likes, 0)) AS likes,			
-			SUM(COALESCE(b.subscribers, 0)) AS subscribers
-		FROM trending_beans_view AS b
+			COUNT(DISTINCT source_id) AS sources_count,
+			MAX(trend_score) AS trend_score,
+			SUM(mentions) AS mentions,
+			SUM(comments) AS comments,
+			SUM(likes) AS likes,			
+			SUM(subscribers) AS subscribers
+		FROM trending_beans_view AS tb
 		WHERE EXISTS (
 			SELECT 1
-			FROM candidate_clusters AS c
-			WHERE c.cluster_id = b.cluster_id
+			FROM candidate_clusters AS cc
+			WHERE cc.cluster_id = tb.cluster_id
 		)
-		GROUP BY b.cluster_id
+		GROUP BY cluster_id
 		HAVING COUNT(*) >= @min_bean_count
 	)
 	SELECT 
-		c.cluster_id AS id, c.title, c.summary, c.image_url, %s -- optional column to order by
-		c.categories, c.entities, c.regions,
-		s.first_created, s.last_created, s.beans_count, s.sources_count, s.trend_score, s.mentions, s.comments, s.likes, s.subscribers
-	FROM candidate_clusters c
-	INNER JOIN stats s ON s.cluster_id = c.cluster_id
+		tb.cluster_id AS id, tb.title, tb.summary, tb.image_url, %s -- optional column to order by
+		tb.categories, tb.entities, tb.regions,
+		st.first_created, st.last_created, st.beans_count, st.sources_count, st.trend_score, st.mentions, st.comments, st.likes, st.subscribers
+	FROM trending_beans_view tb
+	INNER JOIN stats st ON st.cluster_id = tb.cluster_id
+	INNER JOIN candidate_clusters AS cc ON cc.cluster_id = tb.cluster_id
 	%s -- cursor
 	%s -- order by
 	LIMIT @limit
@@ -744,7 +745,7 @@ WITH
 // scalar query for clusters - always sort by latest
 func buildScalarQueryForClusters(filters *ClusterFilters, page *PageRequest) (string, pgx.NamedArgs) {
 	candidate_beans_template := `
-	SELECT * 
+	SELECT cluster_id, created 
 	FROM trending_beans_view 
 	WHERE cluster_id IS NOT NULL
 	%s` // %s is the placeholder for scalar filters
@@ -764,7 +765,7 @@ func buildScalarQueryForClusters(filters *ClusterFilters, page *PageRequest) (st
 
 	cursor := ""
 	if page.Cursor != nil {
-		cursor = "WHERE (s.last_created, c.cluster_id) < (@cursor_value, @cursor_id)"
+		cursor = "WHERE (st.last_created, tb.cluster_id) < (@cursor_value, @cursor_id)"
 		params["cursor_value"] = page.Cursor.Created
 		params["cursor_id"] = page.Cursor.ID
 	}
@@ -773,10 +774,9 @@ func buildScalarQueryForClusters(filters *ClusterFilters, page *PageRequest) (st
 		_CLUSTER_QUERY_TEMPLATE,
 		candidate_beans_template,
 		candidate_clusters_template,
-		// "s.last_created AS created",
 		"",
 		cursor,
-		"ORDER BY s.last_created DESC, c.cluster_id DESC",
+		"ORDER BY st.last_created DESC, tb.cluster_id DESC",
 	), params
 }
 
@@ -789,7 +789,7 @@ func buildVectorQueryForClusters(filters *ClusterFilters, page *PageRequest) (st
 	params["embedding"] = pgvector.NewVector(filters.Embedding)
 	params["vector_limit"] = clusterVectorSearchLimit(page.Limit)
 	candidate_beans := fmt.Sprintf(`
-		SELECT *, embedding <=> @embedding AS distance
+		SELECT cluster_id, embedding <=> @embedding AS distance
 		FROM trending_beans_view
 		WHERE %s
 		ORDER BY distance ASC
@@ -812,7 +812,7 @@ func buildVectorQueryForClusters(filters *ClusterFilters, page *PageRequest) (st
 
 	cursor := ""
 	if page.Cursor != nil {
-		cursor = "WHERE (c.distance, c.cluster_id) > (@cursor_value, @cursor_id)"
+		cursor = "WHERE (cc.distance, tb.cluster_id) > (@cursor_value, @cursor_id)"
 		params["cursor_value"] = page.Cursor.Distance
 		params["cursor_id"] = page.Cursor.ID
 	}
@@ -821,9 +821,9 @@ func buildVectorQueryForClusters(filters *ClusterFilters, page *PageRequest) (st
 		_CLUSTER_QUERY_TEMPLATE,
 		candidate_beans,
 		candidate_clusters,
-		"c.distance,",
+		"cc.distance,",
 		cursor,
-		"ORDER BY c.distance ASC, c.cluster_id ASC",
+		"ORDER BY cc.distance ASC, tb.cluster_id ASC",
 	), params
 }
 
@@ -853,7 +853,7 @@ func (b *PGSack) QueryClusterPreviews(ctx context.Context, filters ClusterFilter
 		if len(filters.Embedding) > 0 {
 			return &Cursor{Version: _CURSOR_VERSION, Sort: _SORT_RELEVANT, ID: cluster.ID, Distance: cluster.Distance.Float64}
 		}
-		return &Cursor{Version: _CURSOR_VERSION, Sort: _SORT_RECENT, ID: cluster.ID, Created: cluster.LastCreated}
+		return &Cursor{Version: _CURSOR_VERSION, Sort: _SORT_RECENT, ID: cluster.ID, Created: cluster.LastCreated.Time}
 	}), nil
 }
 

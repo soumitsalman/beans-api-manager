@@ -17,6 +17,7 @@ skills-lock.json
 .vscode
 
 # Go apis
+.tmp
 .beansack
 .cupboard
 .tools

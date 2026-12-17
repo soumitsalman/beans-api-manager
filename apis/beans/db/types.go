@@ -103,8 +103,8 @@ type Cluster struct {
 	Title        sql.NullString  `db:"title"`
 	Summary      sql.NullString  `db:"summary"`
 	ImageUrl     sql.NullString  `db:"image_url"`
-	FirstCreated time.Time       `db:"first_created"`
-	LastCreated  time.Time       `db:"last_created"`
+	FirstCreated sql.NullTime    `db:"first_created"`
+	LastCreated  sql.NullTime    `db:"last_created"`
 	BeansCount   int             `db:"beans_count"`
 	SourcesCount int             `db:"sources_count"`
 	Categories   []string        `db:"categories"`
@@ -116,7 +116,7 @@ type Cluster struct {
 }
 
 func (s *Cluster) IsZero() bool {
-	return s.ID == uuid.Nil || s.FirstCreated.IsZero() || s.LastCreated.IsZero()
+	return s.ID == uuid.Nil || !s.FirstCreated.Valid || !s.LastCreated.Valid
 }
 
 type BeanFilters struct {
