@@ -2,9 +2,11 @@ package db
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -692,168 +694,218 @@ func (b *PGSack) QueryTags(ctx context.Context, q string, tag_type string, page 
 	}), nil
 }
 
+// QueryClusters selects the page before loading any representative fields or statistics.
 func (b *PGSack) QueryClusters(ctx context.Context, filters ClusterFilters, page PageRequest) (Page[Cluster], error) {
-	paged, err := b.QueryClusterPreviews(ctx, filters, page)
+	var paged Page[Cluster]
+	var err error
+	if len(filters.Embedding) > 0 {
+		paged, err = b.vectorSearchClusterCandidates(ctx, filters, page)
+	} else {
+		paged, err = b.scalarQueryClusterCandidates(ctx, filters, page)
+	}
 	if err != nil {
 		return Page[Cluster]{}, err
 	}
-	hydrated, err := b.hydrateClusters(ctx, paged.Items, &filters.BeanFilters)
-	if err != nil {
-		return Page[Cluster]{}, DBError
-	}
-	paged.Items = hydrated
-	return paged, nil
-}
-
-const _CLUSTER_QUERY_TEMPLATE = `
-WITH
-	candidate_beans AS MATERIALIZED (%s),
-	candidate_clusters AS MATERIALIZED (%s),
-	stats AS MATERIALIZED (
-		SELECT
-			cluster_id,
-			MIN(created) AS first_created,
-			MAX(created) AS last_created,
-			COUNT(*) AS beans_count,
-			COUNT(DISTINCT source_id) AS sources_count,
-			MAX(trend_score) AS trend_score,
-			SUM(mentions) AS mentions,
-			SUM(comments) AS comments,
-			SUM(likes) AS likes,			
-			SUM(subscribers) AS subscribers
-		FROM trending_beans_view AS tb
-		WHERE EXISTS (
-			SELECT 1
-			FROM candidate_clusters AS cc
-			WHERE cc.cluster_id = tb.cluster_id
-		)
-		GROUP BY cluster_id
-		HAVING COUNT(*) >= @min_bean_count
-	)
-	SELECT 
-		tb.cluster_id AS id, tb.title, tb.summary, tb.image_url, %s -- optional column to order by
-		tb.categories, tb.entities, tb.regions,
-		st.first_created, st.last_created, st.beans_count, st.sources_count, st.trend_score, st.mentions, st.comments, st.likes, st.subscribers
-	FROM trending_beans_view tb
-	INNER JOIN stats st ON st.cluster_id = tb.cluster_id
-	INNER JOIN candidate_clusters AS cc ON cc.cluster_id = tb.cluster_id
-	%s -- cursor
-	%s -- order by
-	LIMIT @limit
-`
-
-// scalar query for clusters - always sort by latest
-func buildScalarQueryForClusters(filters *ClusterFilters, page *PageRequest) (string, pgx.NamedArgs) {
-	candidate_beans_template := `
-	SELECT cluster_id, created 
-	FROM trending_beans_view 
-	WHERE cluster_id IS NOT NULL
-	%s` // %s is the placeholder for scalar filters
-	candidate_clusters_template := `
-	SELECT DISTINCT ON (cluster_id) * 
-	FROM candidate_beans 
-	ORDER BY cluster_id, created DESC`
-	filter_template := ""
-
-	where, params := buildScalarWhere(&filters.BeanFilters)
-	if len(where) > 0 {
-		filter_template = fmt.Sprintf("AND %s", strings.Join(where, " AND "))
-	}
-	candidate_beans_template = fmt.Sprintf(candidate_beans_template, filter_template)
-	params["min_bean_count"] = filters.MinBeanCount
-	params["limit"] = page.Limit + 1
-
-	cursor := ""
-	if page.Cursor != nil {
-		cursor = "WHERE (st.last_created, tb.cluster_id) < (@cursor_value, @cursor_id)"
-		params["cursor_value"] = page.Cursor.Created
-		params["cursor_id"] = page.Cursor.ID
-	}
-
-	return fmt.Sprintf(
-		_CLUSTER_QUERY_TEMPLATE,
-		candidate_beans_template,
-		candidate_clusters_template,
-		"",
-		cursor,
-		"ORDER BY st.last_created DESC, tb.cluster_id DESC",
-	), params
-}
-
-// vector query for clusters - always sort by distance increasing distance
-func buildVectorQueryForClusters(filters *ClusterFilters, page *PageRequest) (string, pgx.NamedArgs) {
-	beans_where, params := buildScalarWhere(&filters.BeanFilters)
-	beans_where = append(beans_where, "cluster_id IS NOT NULL")
-	params["min_bean_count"] = filters.MinBeanCount
-	params["limit"] = page.Limit + 1
-	params["embedding"] = pgvector.NewVector(filters.Embedding)
-	params["vector_limit"] = clusterVectorSearchLimit(page.Limit)
-	candidate_beans := fmt.Sprintf(`
-		SELECT cluster_id, embedding <=> @embedding AS distance
-		FROM trending_beans_view
-		WHERE %s
-		ORDER BY distance ASC
-		FETCH FIRST (@vector_limit) ROWS WITH TIES`,
-		strings.Join(beans_where, " AND "),
-	)
-
-	cluster_where_expr := ""
-	if filters.Distance > 0 {
-		cluster_where_expr = "WHERE distance <= @distance"
-		params["distance"] = filters.Distance
-	}
-	candidate_clusters := fmt.Sprintf(`
-		SELECT DISTINCT ON (cluster_id) *
-		FROM candidate_beans
-		%s
-		ORDER BY cluster_id, distance ASC`,
-		cluster_where_expr,
-	)
-
-	cursor := ""
-	if page.Cursor != nil {
-		cursor = "WHERE (cc.distance, tb.cluster_id) > (@cursor_value, @cursor_id)"
-		params["cursor_value"] = page.Cursor.Distance
-		params["cursor_id"] = page.Cursor.ID
-	}
-
-	return fmt.Sprintf(
-		_CLUSTER_QUERY_TEMPLATE,
-		candidate_beans,
-		candidate_clusters,
-		"cc.distance,",
-		cursor,
-		"ORDER BY cc.distance ASC, tb.cluster_id ASC",
-	), params
-}
-
-// Returns a page of cluster previews.
-// Preview fields: id, representative title/summary/image, first created, last created, bean count, source count.
-// Categories, entities, and regions are filled later by hydrateClusters.
-// Selection:
-// - filter existing beans by given filters --> this contributes to the overall set to build the clusters
-// - for each cluster, use most relevant (for vector search) or most recent (for scalar search) bean as representative bean
-// - for each cluster, get numerical stats its global set of beans
-// Pagination: page on cluster_id (NOT the filtered bean id)
-func (b *PGSack) QueryClusterPreviews(ctx context.Context, filters ClusterFilters, page PageRequest) (Page[Cluster], error) {
-	query, params := "", pgx.NamedArgs{}
-	if len(filters.Embedding) > 0 {
-		query, params = buildVectorQueryForClusters(&filters, &page)
-	} else {
-		query, params = buildScalarQueryForClusters(&filters, &page)
-	}
-
-	rows, err := utils.FetchAll[Cluster](ctx, b.db, query, params)
+	paged.Items, err = b.enrichClusters(ctx, paged.Items, &filters.BeanFilters)
 	if err != nil {
 		utils.LogError(err, "[DB ERROR]")
 		return Page[Cluster]{}, DBError
 	}
+	return paged, nil
+}
 
-	return finalizePage(rows, page.Limit, func(cluster Cluster) *Cursor {
-		if len(filters.Embedding) > 0 {
-			return &Cursor{Version: _CURSOR_VERSION, Sort: _SORT_RELEVANT, ID: cluster.ID, Distance: cluster.Distance.Float64}
-		}
+// scalarQueryClusterCandidates returns only cluster IDs and global last_created.
+// Timestamp ties complete the recent prefix. Older matching members are checked
+// only for heads that can enter the page, stopping at the first match.
+// An exact fallback handles sparse or deep pages the prefix cannot fill.
+func (b *PGSack) scalarQueryClusterCandidates(ctx context.Context, filters ClusterFilters, page PageRequest) (Page[Cluster], error) {
+	where, params := buildScalarWhere(&filters.BeanFilters)
+	predicate := "TRUE"
+	if len(where) > 0 {
+		predicate = strings.Join(where, " AND ")
+	}
+	params["min_related"] = max(1, filters.MinBeanCount)
+	params["page_limit"] = page.Limit
+	params["limit"] = page.Limit + 1
+	prefix_limit := 512
+	for prefix_limit < 32*(page.Limit+1) {
+		prefix_limit *= 2
+	}
+	cursor, full_cursor := "TRUE", "TRUE"
+	if page.Cursor != nil {
+		cursor = "(c.last_created, c.cluster_id) < (@cursor_value, @cursor_id)"
+		full_cursor = "(MAX(created), cluster_id) < (@cursor_value, @cursor_id)"
+		params["cursor_value"] = page.Cursor.Created
+		params["cursor_id"] = page.Cursor.ID
+	}
+	query := fmt.Sprintf(`
+WITH frontier AS MATERIALIZED (
+ SELECT cluster_id,created,(related>=@min_related AND (%s)) AS matches
+ FROM trending_beans_view
+ WHERE cluster_id IS NOT NULL AND created IS NOT NULL
+ ORDER BY created DESC FETCH FIRST %d ROWS WITH TIES
+), heads AS MATERIALIZED (
+ SELECT * FROM (
+ SELECT cluster_id,MAX(created) AS last_created,BOOL_OR(matches) AS matches FROM frontier GROUP BY cluster_id
+ ) c WHERE %s
+), fast AS MATERIALIZED (
+ SELECT cluster_id,last_created FROM heads WHERE matches
+), cutoff AS MATERIALIZED (
+ SELECT cluster_id,last_created FROM fast ORDER BY last_created DESC,cluster_id DESC OFFSET @page_limit LIMIT 1
+), unresolved AS MATERIALIZED (
+ SELECT c.cluster_id,c.last_created FROM heads c WHERE c.matches IS NOT TRUE AND (
+ NOT EXISTS(SELECT 1 FROM cutoff) OR(c.last_created,c.cluster_id)>(SELECT last_created,cluster_id FROM cutoff)
+ )
+), matching_members AS MATERIALIZED (
+ SELECT cluster_id,array_agg(id) AS member_ids FROM trending_beans_view
+ WHERE (SELECT EXISTS(SELECT 1 FROM unresolved))
+ AND cluster_id=ANY((SELECT array_agg(cluster_id) FROM unresolved)::uuid[])
+ AND related>=@min_related GROUP BY cluster_id
+), first_page AS MATERIALIZED (
+ -- Sort before checking older articles so LIMIT can stop the checks early.
+ SELECT h.cluster_id, h.last_created
+ FROM (
+  SELECT cluster_id, last_created, matches, member_ids
+  FROM heads LEFT JOIN matching_members USING (cluster_id)
+  WHERE matches OR member_ids IS NOT NULL
+  ORDER BY last_created DESC, cluster_id DESC OFFSET 0
+ ) h
+ CROSS JOIN LATERAL (
+  SELECT 1 WHERE h.matches OR EXISTS (
+   SELECT 1 FROM unnest(h.member_ids) ids(id)
+   CROSS JOIN LATERAL (
+    SELECT 1 FROM trending_beans_view WHERE id = ids.id AND (%s) OFFSET 0
+   ) matched
+  ) OFFSET 0
+ ) eligible
+ ORDER BY h.last_created DESC, h.cluster_id DESC LIMIT @limit
+), need_full AS MATERIALIZED (
+ SELECT (SELECT COUNT(*) FROM first_page)<@limit AND(SELECT COUNT(*) FROM frontier)>=%d AS yes
+), full_matching AS MATERIALIZED (
+ SELECT DISTINCT cluster_id FROM trending_beans_view WHERE(SELECT yes FROM need_full)
+ AND cluster_id IS NOT NULL AND related>=@min_related AND(%s)
+), full_page AS (
+ SELECT cluster_id,MAX(created) AS last_created FROM trending_beans_view
+ WHERE(SELECT yes FROM need_full)
+ AND cluster_id=ANY((SELECT array_agg(cluster_id) FROM full_matching)::uuid[])AND created IS NOT NULL
+ GROUP BY cluster_id HAVING %s
+ ORDER BY last_created DESC,cluster_id DESC LIMIT @limit
+)
+SELECT * FROM first_page WHERE NOT(SELECT yes FROM need_full)
+UNION ALL SELECT * FROM full_page WHERE(SELECT yes FROM need_full)
+ORDER BY last_created DESC,cluster_id DESC LIMIT @limit
+`, predicate, prefix_limit, cursor, predicate, prefix_limit, predicate, full_cursor)
+	// Keep descriptions cached while planning each parameter-sensitive request.
+	rows, err := b.db.Query(ctx, query, pgx.QueryExecModeCacheDescribe, params)
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return Page[Cluster]{}, DBError
+	}
+	clusters, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Cluster, error) {
+		var cluster Cluster
+		scan_err := row.Scan(&cluster.ID, &cluster.LastCreated)
+		return cluster, scan_err
+	})
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return Page[Cluster]{}, DBError
+	}
+	return finalizePage(clusters, page.Limit, func(cluster Cluster) *Cursor {
 		return &Cursor{Version: _CURSOR_VERSION, Sort: _SORT_RECENT, ID: cluster.ID, Created: cluster.LastCreated.Time}
+	}), nil
+}
+
+// vectorSearchClusterCandidates bounds the ANN member pool and graph scan by
+// page size, then ranks distinct clusters before applying the cluster cursor.
+// ANN coverage is approximate: it can omit clusters or underfill a page.
+// Enrichment does no vector work.
+func (b *PGSack) vectorSearchClusterCandidates(ctx context.Context, filters ClusterFilters, page PageRequest) (Page[Cluster], error) {
+	where, params := buildScalarWhere(&filters.BeanFilters)
+	predicate := "TRUE"
+	if len(where) > 0 {
+		predicate = strings.Join(where, " AND ")
+	}
+	params["embedding"] = pgvector.NewVector(filters.Embedding)
+	params["min_related"] = max(1, filters.MinBeanCount)
+	// Keep the initial HNSW search width stable across pages. Allow more
+	// iterative scanning on cursor requests to reach clusters past the cursor.
+	page_size := page.Limit + 1
+	params["limit"] = page_size
+	scan_factor := 128
+	if page.Cursor != nil {
+		scan_factor = 256
+	}
+	params["member_limit"] = 16 * page_size
+	scan_limit := fmt.Sprint(max(2048, scan_factor*page_size))
+	ef_search := fmt.Sprint(min(1000, max(64, 3*page_size)))
+	candidate_where := []string{}
+	if page.Cursor != nil {
+		candidate_where = append(candidate_where, "(distance, cluster_id) > (@cursor_distance, @cursor_id)")
+		params["cursor_distance"] = page.Cursor.Distance
+		params["cursor_id"] = page.Cursor.ID
+	}
+	if filters.Distance > 0 {
+		candidate_where = append(candidate_where, "distance <= @distance")
+		params["distance"] = filters.Distance
+	}
+	candidate_predicate := ""
+	if len(candidate_where) > 0 {
+		candidate_predicate = "WHERE " + strings.Join(candidate_where, " AND ")
+	}
+	query := fmt.Sprintf(`
+WITH nearest AS MATERIALIZED (
+ SELECT b.cluster_id, b.embedding <=> @embedding AS distance
+ FROM trending_beans_view b
+ WHERE (%s)
+  AND b.cluster_id IS NOT NULL AND b.embedding IS NOT NULL AND b.related >= @min_related
+ ORDER BY b.embedding <=> @embedding
+ FETCH FIRST (@member_limit) ROWS WITH TIES
+), candidates AS (
+ SELECT cluster_id, MIN(distance) AS distance FROM nearest GROUP BY cluster_id
+)
+SELECT cluster_id, distance FROM candidates
+%s
+ORDER BY distance, cluster_id LIMIT @limit
+`, predicate, candidate_predicate)
+	// Apply the budget before planning. A set_config CTE inside the SELECT
+	// prevents parallel plans and can join every filtered article before limiting.
+	// 16MB avoided lossy bitmap rechecks in the measured filtered workload.
+	tx, err := b.db.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return Page[Cluster]{}, DBError
+	}
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `SELECT
+  set_config('hnsw.iterative_scan', 'relaxed_order', true),
+  set_config('hnsw.ef_search', $1, true),
+  set_config('hnsw.max_scan_tuples', $2, true),
+  set_config('work_mem',
+   GREATEST(pg_size_bytes(current_setting('work_mem')) / 1024, 16384)::text || 'kB', true)`, ef_search, scan_limit)
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return Page[Cluster]{}, DBError
+	}
+	rows, err := tx.Query(ctx, query, pgx.QueryExecModeCacheDescribe, params)
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return Page[Cluster]{}, DBError
+	}
+	clusters, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Cluster, error) {
+		var cluster Cluster
+		scan_err := row.Scan(&cluster.ID, &cluster.Distance)
+		return cluster, scan_err
+	})
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return Page[Cluster]{}, DBError
+	}
+	if err = tx.Commit(ctx); err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return Page[Cluster]{}, DBError
+	}
+	return finalizePage(clusters, page.Limit, func(cluster Cluster) *Cursor {
+		return &Cursor{Version: _CURSOR_VERSION, Sort: _SORT_RELEVANT, ID: cluster.ID, Distance: cluster.Distance.Float64}
 	}), nil
 }
 
@@ -873,129 +925,108 @@ func (b *PGSack) GetCluster(ctx context.Context, id uuid.UUID, filters BeanFilte
 	if id == uuid.Nil {
 		return Cluster{}, NonExistentIDError
 	}
-	candidate_beans_template := `
-	SELECT * FROM trending_beans_view 
-	WHERE cluster_id = @cluster_id %s`
-	candidate_cluster_template := `
-	SELECT * FROM candidate_beans 
-	ORDER BY created DESC LIMIT 1`
-	filter_template := ""
-
-	where, params := buildScalarWhere(&filters)
-	if len(where) > 0 {
-		filter_template = fmt.Sprintf("AND %s", strings.Join(where, " AND "))
-	}
-	candidate_beans_template = fmt.Sprintf(candidate_beans_template, filter_template)
-	params["cluster_id"] = id
-	params["limit"] = 1
-	params["min_bean_count"] = 1 // A direct lookup has no list threshold. NULL makes HAVING COUNT(*) >= NULL drop every group.
-
-	query := fmt.Sprintf(
-		_CLUSTER_QUERY_TEMPLATE,
-		candidate_beans_template,
-		candidate_cluster_template,
-		"",
-		"",
-		"",
-	)
-	cluster, err := utils.FetchOne[Cluster](ctx, b.db, query, params)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return cluster, NonExistentIDError
-	}
+	clusters, err := b.enrichClusters(ctx, []Cluster{{ID: id}}, &filters)
 	if err != nil {
-		return cluster, DBError
+		utils.LogError(err, "[DB ERROR]")
+		return Cluster{}, DBError
 	}
-	hydrated, err := b.hydrateClusters(ctx, []Cluster{cluster}, &filters)
-	if err != nil {
-		return cluster, DBError
+	if len(clusters) == 0 {
+		return Cluster{}, NonExistentIDError
 	}
-	if len(hydrated) > 0 {
-		cluster = hydrated[0]
-	}
-	return cluster, nil
+	return clusters[0], nil
 }
 
-// topNUniqueValues returns the first-seen non-empty values of one bean field, in input order.
-func topNUniqueValues(beans []Bean, field func(Bean) []string, n int) []string {
-	seen := make(map[string]struct{})
-	values := make([]string, 0)
-	for _, bean := range beans {
-		for _, value := range field(bean) {
-			if value == "" {
-				continue
-			}
-			if _, ok := seen[value]; ok {
-				continue
-			}
-			seen[value] = struct{}{}
-			values = append(values, value)
-		}
-	}
-	return values[:min(n, len(values))]
-}
-
-// hydrateClusters loads the top 5 filtered members per cluster by trend_score.
-// Categories, entities, regions, and tags are the distinct values across those 5.
-// TopBeans is the first 3 of that ranking.
-func (b *PGSack) hydrateClusters(ctx context.Context, clusters []Cluster, filters *BeanFilters) ([]Cluster, error) {
+// enrichClusters shares one selected-member scan across global statistics,
+// the newest matching representative, and the latest three filtered members.
+// Scalar discovery, vector discovery, and direct lookups all use this function.
+func (b *PGSack) enrichClusters(ctx context.Context, clusters []Cluster, filters *BeanFilters) ([]Cluster, error) {
 	if len(clusters) == 0 {
 		return []Cluster{}, nil
 	}
-
 	where, params := buildScalarWhere(filters)
 	params["cluster_ids"] = datautils.Transform(clusters, func(cluster *Cluster) uuid.UUID { return cluster.ID })
-	filter_template := ""
+	predicate := "TRUE"
 	if len(where) > 0 {
-		filter_template = fmt.Sprintf("AND %s", strings.Join(where, " AND "))
+		predicate = strings.Join(where, " AND ")
 	}
-
-	for i := range clusters {
-		clusters[i].Categories = []string{}
-		clusters[i].Entities = []string{}
-		clusters[i].Regions = []string{}
-	}
-	clusters_by_id := make(map[uuid.UUID]*Cluster, len(clusters))
-	for i := range clusters {
-		clusters_by_id[clusters[i].ID] = &clusters[i]
-	}
-
 	query := fmt.Sprintf(`
-		SELECT %s, categories, entities, regions
-		FROM (
-			SELECT *,
-				ROW_NUMBER() OVER (
-					PARTITION BY cluster_id
-					ORDER BY trend_score DESC NULLS LAST, id DESC
-				) AS rn
+		WITH members AS MATERIALIZED (
+			SELECT %s, summary, image_url, categories, entities, regions,
+				trend_score, mentions, comments, likes, subscribers,
+				(%s) AS matches
 			FROM trending_beans_view
 			WHERE cluster_id = ANY(@cluster_ids)
-				%s
-		) ranked
-		WHERE rn <= 5
-		ORDER BY cluster_id, rn`,
-		BEAN_COLUMNS_PREVIEW,
-		filter_template,
-	)
-	beans, err := utils.FetchAll[Bean](ctx, b.db, query, params)
+		), stats AS (
+			SELECT cluster_id, MIN(created) AS first_created, MAX(created) AS last_created,
+				COUNT(*) AS beans_count, COUNT(DISTINCT source_id) AS sources_count,
+				MAX(trend_score) AS trend_score, SUM(mentions) AS mentions,
+				SUM(comments) AS comments, SUM(likes) AS likes, SUM(subscribers) AS subscribers
+			FROM members GROUP BY cluster_id
+		), representatives AS (
+			SELECT DISTINCT ON (cluster_id) cluster_id, title, summary, image_url,
+				categories, entities, regions
+			FROM members WHERE matches
+			ORDER BY cluster_id, created DESC, id DESC
+		), ranked AS (
+			SELECT *, ROW_NUMBER() OVER (
+				PARTITION BY cluster_id ORDER BY created DESC, id DESC
+			) AS rn
+			FROM members WHERE matches
+		)
+		SELECT r.cluster_id AS id, r.title, r.summary, r.image_url,
+			COALESCE(r.categories, '{}') AS categories, COALESCE(r.entities, '{}') AS entities,
+			COALESCE(r.regions, '{}') AS regions,
+			s.first_created, s.last_created, s.beans_count, s.sources_count,
+			s.trend_score, s.mentions, s.comments, s.likes, s.subscribers,
+			m.id AS member_id, m.url AS member_url, m.created AS member_created,
+			m.title AS member_title, m.source_id AS member_source_id, m.base_url AS member_base_url,
+			m.domain_name AS member_domain_name, m.site_name AS member_site_name, m.favicon AS member_favicon
+		FROM representatives r JOIN stats s USING (cluster_id)
+		JOIN ranked m ON m.cluster_id = r.cluster_id AND m.rn <= 3
+		ORDER BY r.cluster_id, m.rn`, BEAN_COLUMNS_PREVIEW, predicate)
+	rows, err := utils.FetchAll[struct {
+		Cluster
+		MemberID         uuid.UUID      `db:"member_id"`
+		MemberURL        string         `db:"member_url"`
+		MemberCreated    time.Time      `db:"member_created"`
+		MemberTitle      sql.NullString `db:"member_title"`
+		MemberSourceID   uuid.UUID      `db:"member_source_id"`
+		MemberBaseURL    string         `db:"member_base_url"`
+		MemberDomainName sql.NullString `db:"member_domain_name"`
+		MemberSiteName   sql.NullString `db:"member_site_name"`
+		MemberFavicon    sql.NullString `db:"member_favicon"`
+	}](ctx, b.db, query, params)
 	if err != nil {
 		return nil, err
 	}
-
-	members := make(map[uuid.UUID][]Bean, len(clusters))
-	for _, bean := range beans {
-		if _, ok := clusters_by_id[bean.ClusterID]; !ok {
-			continue
+	clusters_by_id := make(map[uuid.UUID]*Cluster, len(clusters))
+	for _, row := range rows {
+		cluster, ok := clusters_by_id[row.ID]
+		if !ok {
+			cluster = &Cluster{}
+			*cluster = row.Cluster
+			cluster.TopBeans = []Bean{}
+			clusters_by_id[row.ID] = cluster
 		}
-		members[bean.ClusterID] = append(members[bean.ClusterID], bean)
+		cluster.TopBeans = append(cluster.TopBeans, Bean{
+			ID: row.MemberID, URL: row.MemberURL, Created: row.MemberCreated,
+			Title: row.MemberTitle, SourceID: row.MemberSourceID, BaseURL: row.MemberBaseURL,
+			SourceProperties: SourceProperties{
+				BaseURL: row.MemberBaseURL, DomainName: row.MemberDomainName,
+				SiteName: row.MemberSiteName, Favicon: row.MemberFavicon,
+			},
+			TrendProperties: TrendProperties{ClusterID: row.ID},
+		})
 	}
-	for cluster_id, group := range members {
-		cluster := clusters_by_id[cluster_id]
-		cluster.Categories = topNUniqueValues(group, func(bean Bean) []string { return bean.Categories }, 10)
-		cluster.Entities = topNUniqueValues(group, func(bean Bean) []string { return bean.Entities }, 10)
-		cluster.Regions = topNUniqueValues(group, func(bean Bean) []string { return bean.Regions }, 10)
-		cluster.TopBeans = group[:min(3, len(group))]
+	// SQL groups rows by cluster; the returned clusters retain discovery order.
+	enriched := make([]Cluster, 0, len(clusters_by_id))
+	for _, candidate := range clusters {
+		if cluster, ok := clusters_by_id[candidate.ID]; ok {
+			cluster.Distance = candidate.Distance
+			enriched = append(enriched, *cluster)
+		}
 	}
-	return clusters, nil
+	return enriched, nil
 }
 
 func (b *PGSack) QueryClusterMembers(ctx context.Context, cluster_id uuid.UUID, filters BeanFilters, page PageRequest, columns string) (Page[Bean], error) {

@@ -35,6 +35,7 @@ func TestVectorCandidateBoundaryTies(t *testing.T) {
 	_, err = conn.Exec(ctx, "CREATE TABLE "+schema_sql+`.beans (
 		id uuid PRIMARY KEY, created timestamptz, embedding public.vector(3),
 		source_id uuid, title text, summary text, image_url text,
+ url text, base_url text, domain_name text, site_name text, favicon text, related bigint DEFAULT 1,
 		categories text[], entities text[], regions text[],
 		trend_score double precision, mentions bigint, comments bigint,
 		likes bigint, subscribers bigint
@@ -51,8 +52,8 @@ func TestVectorCandidateBoundaryTies(t *testing.T) {
 	for number := 24; number >= 1; number-- {
 		id := uuid.MustParse(fmt.Sprintf("00000000-0000-0000-0000-%012d", number))
 		_, err := conn.Exec(ctx, "INSERT INTO "+schema_sql+`.beans
-			(id, created, embedding, source_id, title, trend_score)
-			VALUES ($1, $2, '[1,1,0]', $1, $3, $4)`,
+			(id, created, embedding, source_id, title, trend_score, url, base_url)
+			VALUES ($1, $2, '[1,1,0]', $1, $3, $4, $3, 'https://example.test')`,
 			id, created.Add(-time.Duration(number)*time.Minute), id.String(), float64(25-number))
 		require.NoError(t, err)
 	}
@@ -96,12 +97,16 @@ func TestVectorCandidateBoundaryTies(t *testing.T) {
 				})
 			}
 			t.Run("clusters", func(t *testing.T) {
-				page, err := sack.QueryClusterPreviews(ctx, db.ClusterFilters{BeanFilters: filters, MinBeanCount: 1}, db.PageRequest{Limit: 1})
+				page, err := sack.QueryClusters(ctx, db.ClusterFilters{BeanFilters: filters, MinBeanCount: 1}, db.PageRequest{Limit: 1})
 				require.NoError(t, err)
 				require.Len(t, page.Items, 1)
 				require.Equal(t, first_id, page.Items[0].ID)
 				require.Equal(t, first_id.String(), page.Items[0].Title.String)
 				require.NotNil(t, page.NextCursor)
+				next, err := sack.QueryClusters(ctx, db.ClusterFilters{BeanFilters: filters, MinBeanCount: 1}, db.PageRequest{Limit: 1, Cursor: page.NextCursor})
+				require.NoError(t, err)
+				require.Len(t, next.Items, 1)
+				require.Equal(t, uuid.MustParse("00000000-0000-0000-0000-000000000002"), next.Items[0].ID)
 			})
 		})
 	}

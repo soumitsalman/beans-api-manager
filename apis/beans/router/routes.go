@@ -277,7 +277,7 @@ func NewRouter(db *db.PGSack, embedder embedding.Embedder, api_keys map[string]s
 	// Exclude these from Swaggo and `beans.oas.json` generation.
 	preview := protected.Group("/preview")
 	preview.GET("/articles/:id/similar", config.previewGetSimilarArticles)
-	preview.GET("/stories", config.previewGetStories)
+	preview.GET("/stories", config.getStories)
 	preview.GET("/stories/:id", config.previewGetStory)
 	preview.GET("/stories/:id/articles", config.previewGetStoryArticles)
 

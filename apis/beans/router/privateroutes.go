@@ -3,7 +3,6 @@ package router
 import (
 	"github.com/gin-gonic/gin"
 	"github.com/soumitsalman/cafecito-api-platform/apis/beans/db"
-	datautils "github.com/soumitsalman/data-utils"
 )
 
 // These routes are for internal use ONLY.
@@ -22,35 +21,35 @@ func toPrivateStoryDocument(story *db.Cluster) privateStoryDocument {
 	}
 }
 
-// handler for GET /preview/stories
-// query params are used to filter the stories
-// similar to getStories, but with more trend properties fields
-func (r *Configuration) previewGetStories(c *gin.Context) {
-	var params storySearchParams
-	if err := params.shouldBind(c); err != nil {
-		writeError(c, err)
-		return
-	}
-	page_req, err := params.createPageRequest(c, r)
-	if err != nil {
-		writeError(c, err)
-		return
-	}
-	filters, err := params.createFilters(c, r)
-	if err != nil {
-		writeError(c, err)
-		return
-	}
-	page_out, err := r.DB.QueryClusterPreviews(c.Request.Context(), *filters, *page_req)
-	if err != nil {
-		writeError(c, err)
-		return
-	}
-	story_docs := datautils.Transform(page_out.Items, func(story *db.Cluster) privateStoryDocument {
-		return toPrivateStoryDocument(story)
-	})
-	writeCollection(c, story_docs, page_req.Limit, page_out.NextCursor)
-}
+// // handler for GET /preview/stories
+// // query params are used to filter the stories
+// // similar to getStories, but with more trend properties fields
+// func (r *Configuration) previewGetStories(c *gin.Context) {
+// 	var params storySearchParams
+// 	if err := params.shouldBind(c); err != nil {
+// 		writeError(c, err)
+// 		return
+// 	}
+// 	page_req, err := params.createPageRequest(c, r)
+// 	if err != nil {
+// 		writeError(c, err)
+// 		return
+// 	}
+// 	filters, err := params.createFilters(c, r)
+// 	if err != nil {
+// 		writeError(c, err)
+// 		return
+// 	}
+// 	page_out, err := r.DB.QueryClusterPreviews(c.Request.Context(), *filters, *page_req)
+// 	if err != nil {
+// 		writeError(c, err)
+// 		return
+// 	}
+// 	story_docs := datautils.Transform(page_out.Items, func(story *db.Cluster) privateStoryDocument {
+// 		return toPrivateStoryDocument(story)
+// 	})
+// 	writeCollection(c, story_docs, page_req.Limit, page_out.NextCursor)
+// }
 
 // handler for GET /preview/stories/:id
 // query params are used to filter the top_articles and the representative article contents
