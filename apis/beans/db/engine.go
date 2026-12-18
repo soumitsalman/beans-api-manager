@@ -350,49 +350,103 @@ func buildBeansQuery(table_expr string, filters *BeanFilters, page *PageRequest,
 		order_expr,
 	)
 
-	// update query if embedding is present
-	// BUG: it will choose top N matches after scalar filters. This might leave out some recent matches if they are not in top N. larger_vector limit helps
+	// Rank narrow candidates before loading the page's article content.
 	if len(filters.Embedding) > 0 {
+		sort_column := "created"
+		if order_expr == _SORT_TRENDING {
+			sort_column = "trend_score"
+		}
 		params["embedding"] = pgvector.NewVector(filters.Embedding)
-		params["distance"] = filters.Distance
-		params["vector_limit"] = articleVectorSearchLimit(page.Limit) // this needs be larger than limit to ensure we get enough candidates
-		vector_where_expr := ""
+		params["vector_limit"] = articleVectorSearchLimit(page.Limit)
+		distance_filter := ""
 		if filters.Distance > 0 {
-			vector_where_expr = "WHERE distance <= @distance"
+			distance_filter = "WHERE distance <= @distance"
 			params["distance"] = filters.Distance
 		}
 		query = fmt.Sprintf(`
-			WITH selected AS (
-				SELECT id, (embedding <=> @embedding) AS distance
-				FROM %s -- table_expr: latest_beans_view or trending_beans_view
-				%s -- scalar_where_expr: WHERE created >= @created_from AND entities && @entities
-				ORDER BY distance ASC
+			WITH nearest AS MATERIALIZED (
+				SELECT id, %s, embedding <=> @embedding AS distance
+				FROM %s
+				%s
+				ORDER BY embedding <=> @embedding
 				FETCH FIRST (@vector_limit) ROWS WITH TIES
+			), page_ids AS MATERIALIZED (
+				SELECT id FROM nearest
+				%s
+				%s
+				LIMIT @limit
 			)
-			SELECT %s -- columns_expr
-			FROM %s -- table_expr
-			WHERE id IN (
-				SELECT id FROM selected
-				%s -- vector_where_expr: WHERE distance <= @distance
-			)
-			%s -- order_expr
-			LIMIT @limit`,
-			table_expr,
-			scalar_where_expr,
-			columns_expr,
-			table_expr,
-			vector_where_expr,
-			order_expr,
-		)
+			SELECT %s FROM %s
+			JOIN page_ids USING (id)
+			%s`, sort_column, table_expr, scalar_where_expr, distance_filter,
+			order_expr, columns_expr, table_expr, order_expr)
 	}
 	return query, params
+}
+
+func (b *PGSack) fetchArticles(ctx context.Context, query string, params pgx.NamedArgs, page PageRequest, vector bool) ([]Bean, error) {
+	if !vector {
+		return utils.FetchAll[Bean](ctx, b.db, query, params)
+	}
+	return fetchVectorRows(ctx, b.db, page, query, params, "strict_order", pgx.RowToStructByNameLax[Bean])
+}
+
+func fetchVectorRows[T any](ctx context.Context, pool *pgxpool.Pool, page PageRequest, query string, params pgx.NamedArgs, mode string, scan pgx.RowToFunc[T]) ([]T, error) {
+	// Keep the initial HNSW search width stable across pages. Allow more
+	// iterative scanning on cursor requests to reach matches past the cursor.
+	page_size := page.Limit + 1
+	scan_factor := 128
+	if page.Cursor != nil {
+		scan_factor = 256
+	}
+	min_width := 64
+	// Keep the article search width at the pool default while bounding filtered scans.
+	if mode == "strict_order" {
+		min_width = 100
+	}
+	scan_limit := fmt.Sprint(max(2048, scan_factor*page_size))
+	ef_search := fmt.Sprint(min(1000, max(min_width, 3*page_size)))
+	// Apply the budget before planning. A set_config CTE inside the SELECT
+	// prevents parallel plans and can join every filtered article before limiting.
+	// 16MB avoided lossy bitmap rechecks in the measured filtered workload.
+	tx, err := pool.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return nil, DBError
+	}
+	defer tx.Rollback(ctx)
+	_, err = tx.Exec(ctx, `SELECT
+  set_config('hnsw.iterative_scan', $3, true),
+  set_config('hnsw.ef_search', $1, true),
+  set_config('hnsw.max_scan_tuples', $2, true),
+  set_config('work_mem',
+   GREATEST(pg_size_bytes(current_setting('work_mem')) / 1024, 16384)::text || 'kB', true)`, ef_search, scan_limit, mode)
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return nil, DBError
+	}
+	rows, err := tx.Query(ctx, query, pgx.QueryExecModeCacheDescribe, params)
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return nil, DBError
+	}
+	result, err := pgx.CollectRows(rows, scan)
+	if err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return nil, DBError
+	}
+	if err = tx.Commit(ctx); err != nil {
+		utils.LogError(err, "[DB ERROR]")
+		return nil, DBError
+	}
+	return result, nil
 }
 
 // QueryLatestBeans returns latest beans sorted by created descending.
 // BUG: it will choose top N matches after scalar filters. This might leave out some recent matches if they are not in top N.
 func (b *PGSack) QueryLatestBeans(ctx context.Context, filters BeanFilters, page PageRequest, columns string) (Page[Bean], error) {
 	query, params := buildBeansQuery(_LATEST_BEANS, &filters, &page, _SORT_RECENT, columns)
-	rows, err := utils.FetchAll[Bean](ctx, b.db, query, params)
+	rows, err := b.fetchArticles(ctx, query, params, page, len(filters.Embedding) > 0)
 	if err != nil {
 		return Page[Bean]{}, DBError
 	}
@@ -405,7 +459,7 @@ func (b *PGSack) QueryLatestBeans(ctx context.Context, filters BeanFilters, page
 // Forces sort by trend_score descending
 func (b *PGSack) QueryTrendingBeans(ctx context.Context, filters BeanFilters, page PageRequest, columns string) (Page[Bean], error) {
 	query, params := buildBeansQuery(_TRENDING_BEANS, &filters, &page, _SORT_TRENDING, columns)
-	rows, err := utils.FetchAll[Bean](ctx, b.db, query, params)
+	rows, err := b.fetchArticles(ctx, query, params, page, len(filters.Embedding) > 0)
 	if err != nil {
 		return Page[Bean]{}, DBError
 	}
@@ -827,17 +881,8 @@ func (b *PGSack) vectorSearchClusterCandidates(ctx context.Context, filters Clus
 	}
 	params["embedding"] = pgvector.NewVector(filters.Embedding)
 	params["min_related"] = max(1, filters.MinBeanCount)
-	// Keep the initial HNSW search width stable across pages. Allow more
-	// iterative scanning on cursor requests to reach clusters past the cursor.
-	page_size := page.Limit + 1
-	params["limit"] = page_size
-	scan_factor := 128
-	if page.Cursor != nil {
-		scan_factor = 256
-	}
-	params["member_limit"] = 16 * page_size
-	scan_limit := fmt.Sprint(max(2048, scan_factor*page_size))
-	ef_search := fmt.Sprint(min(1000, max(64, 3*page_size)))
+	params["limit"] = page.Limit + 1
+	params["member_limit"] = 16 * (page.Limit + 1)
 	candidate_where := []string{}
 	if page.Cursor != nil {
 		candidate_where = append(candidate_where, "(distance, cluster_id) > (@cursor_distance, @cursor_id)")
@@ -867,42 +912,13 @@ SELECT cluster_id, distance FROM candidates
 %s
 ORDER BY distance, cluster_id LIMIT @limit
 `, predicate, candidate_predicate)
-	// Apply the budget before planning. A set_config CTE inside the SELECT
-	// prevents parallel plans and can join every filtered article before limiting.
-	// 16MB avoided lossy bitmap rechecks in the measured filtered workload.
-	tx, err := b.db.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
-	if err != nil {
-		utils.LogError(err, "[DB ERROR]")
-		return Page[Cluster]{}, DBError
-	}
-	defer tx.Rollback(ctx)
-	_, err = tx.Exec(ctx, `SELECT
-  set_config('hnsw.iterative_scan', 'relaxed_order', true),
-  set_config('hnsw.ef_search', $1, true),
-  set_config('hnsw.max_scan_tuples', $2, true),
-  set_config('work_mem',
-   GREATEST(pg_size_bytes(current_setting('work_mem')) / 1024, 16384)::text || 'kB', true)`, ef_search, scan_limit)
-	if err != nil {
-		utils.LogError(err, "[DB ERROR]")
-		return Page[Cluster]{}, DBError
-	}
-	rows, err := tx.Query(ctx, query, pgx.QueryExecModeCacheDescribe, params)
-	if err != nil {
-		utils.LogError(err, "[DB ERROR]")
-		return Page[Cluster]{}, DBError
-	}
-	clusters, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (Cluster, error) {
+	clusters, err := fetchVectorRows(ctx, b.db, page, query, params, "relaxed_order", func(row pgx.CollectableRow) (Cluster, error) {
 		var cluster Cluster
 		scan_err := row.Scan(&cluster.ID, &cluster.Distance)
 		return cluster, scan_err
 	})
 	if err != nil {
-		utils.LogError(err, "[DB ERROR]")
-		return Page[Cluster]{}, DBError
-	}
-	if err = tx.Commit(ctx); err != nil {
-		utils.LogError(err, "[DB ERROR]")
-		return Page[Cluster]{}, DBError
+		return Page[Cluster]{}, err
 	}
 	return finalizePage(clusters, page.Limit, func(cluster Cluster) *Cursor {
 		return &Cursor{Version: _CURSOR_VERSION, Sort: _SORT_RELEVANT, ID: cluster.ID, Distance: cluster.Distance.Float64}

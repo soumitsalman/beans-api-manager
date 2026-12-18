@@ -7,7 +7,7 @@ info:
 
 http:
   method: GET
-  url: "{{baseUrl}}/articles/latest?limit=90&q=semiconductor+supply+pressure"
+  url: "{{baseUrl}}/articles/latest?language=en&limit=5&from=2026-12-01&q=semiconductor+supply+pressure"
   params:
     - name: content_type
       value: announcement
@@ -16,14 +16,12 @@ http:
     - name: language
       value: en
       type: query
-      disabled: true
     - name: limit
-      value: "90"
+      value: "5"
       type: query
     - name: from
       value: 2026-12-01
       type: query
-      disabled: true
     - name: tags
       value: startups
       type: query
